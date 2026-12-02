@@ -7,10 +7,38 @@ export class GenealogyService extends ApiClient {
     return this.get('/families', { query: { limit: PAGE_SIZE, sort: 'family_name' } });
   }
 
+  getFamily(familyId) {
+    return this.get(`/families/${familyId}`);
+  }
+
+  createFamily(family) {
+    return this.post('/families', family);
+  }
+
+  updateFamily(familyId, changes) {
+    return this.patch(`/families/${familyId}`, changes);
+  }
+
+  removeFamily(familyId) {
+    return this.delete(`/families/${familyId}`);
+  }
+
   listBranches(familyId) {
     return this.get('/branches', {
       query: { family_id: familyId, limit: PAGE_SIZE, sort: 'branch_name' },
     });
+  }
+
+  createBranch(branch) {
+    return this.post('/branches', branch);
+  }
+
+  updateBranch(branchId, changes) {
+    return this.patch(`/branches/${branchId}`, changes);
+  }
+
+  removeBranch(branchId) {
+    return this.delete(`/branches/${branchId}`);
   }
 
   listMembers(familyId, filters = {}) {
@@ -33,6 +61,12 @@ export class GenealogyService extends ApiClient {
 
   getTree(familyId, branchId = '') {
     return this.get('/tree', { query: { family_id: familyId, branch_id: branchId || undefined } });
+  }
+
+  queryRelationship(fromMemberId, toMemberId) {
+    return this.get('/relationships/query', {
+      query: { from_member_id: fromMemberId, to_member_id: toMemberId },
+    });
   }
 
   createMember(member) {
