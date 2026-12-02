@@ -40,6 +40,21 @@ export async function findById(memberId) {
     return result.rows[0] ?? null;
 }
 
+export async function search(query, familyIds) {
+    const result = await pool.query(
+        `SELECT member_id, family_id, branch_id, full_name, gender, date_of_birth,
+                date_of_death, generation, occupation, education, address, bio, is_verified
+         FROM member
+         WHERE family_id = ANY($1::bigint[])
+           AND (full_name ILIKE $2 OR occupation ILIKE $2 OR address ILIKE $2
+                OR education ILIKE $2 OR bio ILIKE $2)
+         ORDER BY generation NULLS LAST, full_name, member_id
+         LIMIT 50`,
+        [familyIds, `%${query}%`],
+    );
+    return result.rows;
+}
+
 export async function listMembershipsByUserId(userId) {
     const result = await pool.query(
         `SELECT family_id, member_id, is_verified

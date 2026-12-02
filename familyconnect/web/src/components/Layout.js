@@ -7,6 +7,7 @@ import { StorageHelper } from '../utils/StorageHelper.js';
 (function () {
   var items = [
     ['dashboard', 'Tổng quan', 'dashboard.html'],
+    ['family-management', 'Quản lý dòng họ', 'family-management.html', Roles.FAMILY_ADMIN],
     ['tree', 'Cây gia phả', 'tree.html', Roles.FAMILY_MEMBER],
     ['members', 'Danh bạ', 'members.html', Roles.FAMILY_MEMBER],
     ['feed', 'Bảng tin', 'feed.html', Roles.FAMILY_MEMBER],

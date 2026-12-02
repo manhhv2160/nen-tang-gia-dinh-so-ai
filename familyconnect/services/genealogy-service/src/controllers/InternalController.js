@@ -3,7 +3,16 @@ import * as MemberRepository from '../repositories/MemberRepository.js';
 import * as StatsRepository from '../repositories/StatsRepository.js';
 import * as RelationshipQueryService from '../services/RelationshipQueryService.js';
 import { notFound } from '../utils/errors.js';
-import { parseId } from '../utils/validation.js';
+import { failValidation, parseId, parseRequiredText } from '../utils/validation.js';
+
+function parseFamilyIds(value) {
+    if (typeof value !== 'string' || !value.trim()) {
+        failValidation({ family_ids: 'required' });
+    }
+    const values = value.split(',');
+    if (values.length > 50) failValidation({ family_ids: 'must contain at most 50 IDs' });
+    return [...new Set(values.map((id) => parseId(id, 'family_ids')))];
+}
 
 export async function memberships(req, res) {
     const userId = parseId(req.query.user_id, 'user_id');
@@ -16,6 +25,13 @@ export async function getMember(req, res) {
     const member = await MemberRepository.findById(memberId);
     if (!member) throw notFound('Member not found');
     return ApiResponse.ok(res, member);
+}
+
+export async function searchMembers(req, res) {
+    const query = parseRequiredText(req.query.q, 'q');
+    const familyIds = parseFamilyIds(req.query.family_ids);
+    const members = await MemberRepository.search(query, familyIds);
+    return ApiResponse.ok(res, members);
 }
 
 export async function relationQuery(req, res) {

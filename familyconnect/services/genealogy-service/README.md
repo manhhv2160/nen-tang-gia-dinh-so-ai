@@ -50,7 +50,7 @@ Không đọc bảng của service khác và không có khóa ngoại sang servi
 - `PORT` (mặc định `3002`, phải nằm trong khoảng 1–65535).
 - `DATABASE_URL` (mặc định kết nối PostgreSQL cục bộ cho phát triển).
 - `REPORT_URL` (mặc định `http://localhost:3007`, được `AuditClient` sử dụng).
-- `AUTH_URL` (mặc định `http://localhost:3001`, dành cho tích hợp auth; `AuthClient` hiện chưa được triển khai).
+- `AUTH_URL` (mặc định `http://localhost:3001`, dùng bởi `AuthClient` để tra cứu và cập nhật vai trò tài khoản liên kết).
 
 URL service được bỏ dấu `/` ở cuối để ghép endpoint nhất quán.
 
@@ -58,11 +58,13 @@ URL service được bỏ dấu `/` ở cuối để ghép endpoint nhất quán
 - Schema PostgreSQL cho `family`, `branch`, `member`, `parent_child_relationship`, `marriage`.
 - CRUD dòng họ, nhánh và thành viên theo API ở trên; danh sách hỗ trợ phân trang, lọc và `X-Total-Count`.
 - CRUD quan hệ cha-con, hôn nhân; truy vấn quan hệ và dựng cây gia phả.
+- Giao diện quản trị dòng họ/nhánh; cây trực quan hóa toàn bộ thành viên và các cạnh quan hệ; giao diện tra cứu quan hệ.
+- Tìm kiếm thành viên nội bộ theo từ khóa trong danh sách `family_ids` được caller cho phép; giới hạn 50 kết quả.
 - Phân quyền theo `X-User-Id`, `X-User-Role` và tư cách thành viên trong dòng họ.
 - Nhật ký audit `CREATE`, `UPDATE`, `DELETE` cho dòng họ, nhánh, thành viên, quan hệ và hôn nhân.
 - `GET /health`.
 
-Liên kết tài khoản thành viên và xác minh thành viên đã được triển khai; xác minh sẽ nâng tài khoản liên kết từ `GUEST` lên `FAMILY_MEMBER`. Một số endpoint `/internal` khác vẫn cần được hoàn thiện riêng.
+Liên kết tài khoản thành viên và xác minh thành viên đã được triển khai; xác minh sẽ nâng tài khoản liên kết từ `GUEST` lên `FAMILY_MEMBER`.
 
 ## Dữ liệu mẫu cho Docker
 

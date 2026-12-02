@@ -114,6 +114,15 @@ before(async () => {
             const member = members.get(values[0]);
             return { rows: member ? [member] : [], rowCount: member ? 1 : 0 };
         }
+        if (sql.startsWith('SELECT member_id, family_id, branch_id, full_name, gender, date_of_birth')) {
+            const [familyIds, pattern] = values;
+            const query = pattern.slice(1, -1).toLocaleLowerCase();
+            const rows = [...members.values()].filter((member) =>
+                familyIds.includes(member.family_id)
+                && [member.full_name, member.occupation, member.address, member.education, member.bio]
+                    .some((value) => value?.toLocaleLowerCase().includes(query)));
+            return { rows, rowCount: rows.length };
+        }
         if (sql.startsWith('SELECT member_id, full_name, gender, date_of_birth')) {
             return { rows: [...members.values()].filter((member) => member.family_id === values[0]), rowCount: members.size };
         }
@@ -397,6 +406,19 @@ test('internal genealogy stats return aggregate and family-filtered counts', asy
     members.delete('20');
     branches.delete('2');
     families.delete('2');
+});
+
+test('internal member search is restricted to the requested family IDs', async () => {
+    const response = await request('/internal/members/search?q=Nguyễn Văn Bình&family_ids=1');
+    assert.equal(response.status, 200);
+    const results = (await response.json()).data;
+    assert.deepEqual(results.map((member) => member.member_id), ['3']);
+
+    const outsideFamily = await request('/internal/members/search?q=Nguyễn Văn Bình&family_ids=2');
+    assert.deepEqual((await outsideFamily.json()).data, []);
+
+    const missingFamilies = await request('/internal/members/search?q=Bình');
+    assert.equal(missingFamilies.status, 400);
 });
 
 test('sample members, relationships, marriages and tree use the same member IDs', async () => {

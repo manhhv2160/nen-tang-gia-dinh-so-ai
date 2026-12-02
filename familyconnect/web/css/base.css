@@ -70,7 +70,9 @@ details.card[open]>summary{margin-bottom:12px}
 .tree-spouse:hover{color:var(--brand);text-decoration:underline}
 .tree-relation{color:#92400e}
 .tree-legend{margin-top:20px}
-.tree-zoom{flex:2!important}
+.tree-toolbar{position:sticky;left:0;z-index:2;display:flex;justify-content:flex-end;width:100%;margin-bottom:8px;padding:0 0 10px;border-bottom:1px solid var(--line);background:var(--card)}
+.tree-zoom{width:100%;justify-content:flex-end}
+.tree-zoom .btn{flex:1 1 0;min-height:44px;padding:8px;font-size:13px;white-space:nowrap}
 .page-message{min-height:1.5em;margin:0 0 10px;color:var(--muted);font-size:13px}
 .page-message.error{color:var(--bad)}
 .access-notice{position:fixed;top:16px;right:16px;z-index:1000;max-width:min(420px,calc(100vw - 32px));padding:12px 16px;border:1px solid var(--bad);border-radius:8px;background:var(--card);color:var(--bad);box-shadow:0 6px 24px rgba(0,0,0,.16)}

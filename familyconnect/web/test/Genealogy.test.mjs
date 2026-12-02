@@ -22,6 +22,7 @@ test('parses parents, spouses, adopted relationships and disconnected family mem
 
   assert.equal(tree.nodes.size, 9);
   assert.deepEqual(tree.roots.map((node) => node.member_id).sort(), ['1', '9']);
+  assert.deepEqual(tree.nodes.get('3').parents.map((node) => node.member_id).sort(), ['1', '2']);
   const descendants = tree.nodes.get('1').children;
   assert.deepEqual(descendants.map((node) => node.member_id).sort(), ['3', '7']);
   assert.equal(tree.nodes.get('3').children[0].member_id, '5');
@@ -94,6 +95,13 @@ test('sends genealogy create, update and delete operations to their API resource
     await service.createMarriage({ spouse_1_member_id: '7', spouse_2_member_id: '8' });
     await service.updateMarriage('4', { status: 'DIVORCED' });
     await service.removeMarriage('4');
+    await service.createFamily({ family_name: 'Family' });
+    await service.updateFamily('42', { family_name: 'Updated family' });
+    await service.removeFamily('42');
+    await service.createBranch({ family_id: '42', branch_name: 'Branch' });
+    await service.updateBranch('5', { branch_name: 'Updated branch' });
+    await service.removeBranch('5');
+    await service.queryRelationship('7', '8');
 
     assert.deepEqual(requests.map(({ method, url }) => [method, url]), [
       ['POST', 'http://localhost/api/v1/members'],
@@ -105,6 +113,13 @@ test('sends genealogy create, update and delete operations to their API resource
       ['POST', 'http://localhost/api/v1/marriages'],
       ['PATCH', 'http://localhost/api/v1/marriages/4'],
       ['DELETE', 'http://localhost/api/v1/marriages/4'],
+      ['POST', 'http://localhost/api/v1/families'],
+      ['PATCH', 'http://localhost/api/v1/families/42'],
+      ['DELETE', 'http://localhost/api/v1/families/42'],
+      ['POST', 'http://localhost/api/v1/branches'],
+      ['PATCH', 'http://localhost/api/v1/branches/5'],
+      ['DELETE', 'http://localhost/api/v1/branches/5'],
+      ['GET', 'http://localhost/api/v1/relationships/query?from_member_id=7&to_member_id=8'],
     ]);
     assert.deepEqual(requests[0].body, { family_id: '42', full_name: 'Member' });
     assert.deepEqual(requests[4].body, { relationship_type: 'ADOPTED' });

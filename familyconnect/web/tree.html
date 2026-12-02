@@ -15,13 +15,18 @@
     <div><label for="family">Dòng họ</label><select id="family"></select></div>
     <div><label for="branch">Nhánh họ</label><select id="branch"><option value="">Tất cả nhánh</option></select></div>
     <div><label for="q">Tìm thành viên</label><input id="q" type="search" placeholder="Nhập tên..."></div>
-    <div class="row tree-zoom">
-      <button id="zoom-out" type="button" class="btn secondary small" aria-label="Thu nhỏ cây">Thu nhỏ</button>
-      <button id="zoom-in" type="button" class="btn secondary small" aria-label="Phóng to cây">Phóng to</button>
-      <button id="zoom-reset" type="button" class="btn secondary small">Đặt lại</button>
-    </div>
   </div>
   <p id="tree-message" class="page-message" role="status" aria-live="polite"></p>
+  <section class="card">
+    <h2>Tra cứu mối quan hệ</h2>
+    <form id="relationship-query-form" class="toolbar">
+      <div><label for="relation-from">Thành viên thứ nhất</label><select id="relation-from" required></select></div>
+      <div><label for="relation-to">Thành viên thứ hai</label><select id="relation-to" required></select></div>
+      <button type="submit" class="btn">Tra cứu</button>
+    </form>
+    <p id="relationship-query-message" class="page-message" role="status" aria-live="polite"></p>
+    <ol id="relationship-query-path" class="list"></ol>
+  </section>
   <section id="tree-management" class="card" hidden>
     <h2>Quản lý cây gia phả</h2>
     <p id="tree-management-message" class="page-message" role="status" aria-live="polite"></p>
@@ -34,6 +39,13 @@
   </section>
   <div class="split">
     <section class="card tree tree-viewport" aria-label="Cây gia phả">
+      <div class="tree-toolbar">
+        <div class="row tree-zoom" role="group" aria-label="Điều chỉnh kích thước cây">
+          <button id="zoom-out" type="button" class="btn secondary" aria-label="Thu nhỏ cây">Thu nhỏ</button>
+          <button id="zoom-in" type="button" class="btn secondary" aria-label="Phóng to cây">Phóng to</button>
+          <button id="zoom-reset" type="button" class="btn secondary">Đặt lại</button>
+        </div>
+      </div>
       <div id="tree-content" class="tree-content"></div>
       <p class="muted tree-legend">Viền xanh: nam · viền hồng: nữ · nhãn thể hiện quan hệ con nuôi.</p>
     </section>
