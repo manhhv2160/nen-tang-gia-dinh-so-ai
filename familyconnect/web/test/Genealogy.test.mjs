@@ -65,3 +65,51 @@ test('loads every member page with the required family filter', async () => {
     globalThis.fetch = originalFetch;
   }
 });
+
+test('sends genealogy create, update and delete operations to their API resources', async () => {
+  const originalFetch = globalThis.fetch;
+  const requests = [];
+  globalThis.fetch = async (url, options) => {
+    requests.push({
+      url: String(url),
+      method: options.method,
+      body: options.body ? JSON.parse(options.body) : undefined,
+    });
+    return new Response(JSON.stringify({
+      success: true,
+      status_code: 200,
+      message: 'OK',
+      data: null,
+    }), { headers: { 'Content-Type': 'application/json' } });
+  };
+
+  try {
+    const service = new GenealogyService({ baseUrl: 'http://localhost/api/v1', useMocks: false });
+    await service.createMember({ family_id: '42', full_name: 'Member' });
+    await service.updateMember('7', { full_name: 'Updated' });
+    await service.removeMember('7');
+    await service.createRelationship({ parent_member_id: '7', child_member_id: '8' });
+    await service.updateRelationship('12', { relationship_type: 'ADOPTED' });
+    await service.removeRelationship('12');
+    await service.createMarriage({ spouse_1_member_id: '7', spouse_2_member_id: '8' });
+    await service.updateMarriage('4', { status: 'DIVORCED' });
+    await service.removeMarriage('4');
+
+    assert.deepEqual(requests.map(({ method, url }) => [method, url]), [
+      ['POST', 'http://localhost/api/v1/members'],
+      ['PATCH', 'http://localhost/api/v1/members/7'],
+      ['DELETE', 'http://localhost/api/v1/members/7'],
+      ['POST', 'http://localhost/api/v1/relationships'],
+      ['PATCH', 'http://localhost/api/v1/relationships/12'],
+      ['DELETE', 'http://localhost/api/v1/relationships/12'],
+      ['POST', 'http://localhost/api/v1/marriages'],
+      ['PATCH', 'http://localhost/api/v1/marriages/4'],
+      ['DELETE', 'http://localhost/api/v1/marriages/4'],
+    ]);
+    assert.deepEqual(requests[0].body, { family_id: '42', full_name: 'Member' });
+    assert.deepEqual(requests[4].body, { relationship_type: 'ADOPTED' });
+    assert.deepEqual(requests[7].body, { status: 'DIVORCED' });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

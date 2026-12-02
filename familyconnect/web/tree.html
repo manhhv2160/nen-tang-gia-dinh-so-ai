@@ -22,6 +22,16 @@
     </div>
   </div>
   <p id="tree-message" class="page-message" role="status" aria-live="polite"></p>
+  <section id="tree-management" class="card" hidden>
+    <h2>Quản lý cây gia phả</h2>
+    <p id="tree-management-message" class="page-message" role="status" aria-live="polite"></p>
+    <div class="row">
+      <button id="add-member" type="button" class="btn">Thêm thành viên</button>
+      <button id="add-relationship" type="button" class="btn secondary">Thêm quan hệ cha-con</button>
+      <button id="add-marriage" type="button" class="btn secondary">Thêm hôn nhân</button>
+    </div>
+    <p class="muted">Chọn một thành viên trên cây để sửa thông tin hoặc quản lý các quan hệ liên quan.</p>
+  </section>
   <div class="split">
     <section class="card tree tree-viewport" aria-label="Cây gia phả">
       <div id="tree-content" class="tree-content"></div>
@@ -33,6 +43,59 @@
   </div>
 </main>
 </div>
+<dialog id="member-editor" class="editor-dialog">
+  <form id="member-form">
+    <h2 id="member-editor-title">Thêm thành viên</h2>
+    <p id="member-form-message" class="page-message" role="alert"></p>
+    <div class="form-grid">
+      <div><label for="member-name">Họ tên</label><input id="member-name" name="full_name" maxlength="255" required></div>
+      <div><label for="member-gender">Giới tính</label><select id="member-gender" name="gender"><option value="MALE">Nam</option><option value="FEMALE">Nữ</option><option value="OTHER">Khác</option></select></div>
+      <div><label for="member-birth">Ngày sinh</label><input id="member-birth" name="date_of_birth" type="date"></div>
+      <div><label for="member-death">Ngày mất</label><input id="member-death" name="date_of_death" type="date"></div>
+      <div><label for="member-generation">Thế hệ</label><input id="member-generation" name="generation" type="number" min="1" step="1"></div>
+      <div><label for="member-branch">Nhánh họ</label><select id="member-branch" name="branch_id"></select></div>
+      <div><label for="member-occupation">Nghề nghiệp</label><input id="member-occupation" name="occupation" maxlength="255"></div>
+      <div><label for="member-education">Học vấn</label><input id="member-education" name="education" maxlength="255"></div>
+      <div><label for="member-address">Nơi ở</label><input id="member-address" name="address" maxlength="255"></div>
+      <div><label for="member-bio">Thông tin thêm</label><textarea id="member-bio" name="bio" maxlength="10000" rows="3"></textarea></div>
+    </div>
+    <div class="row">
+      <button type="submit" class="btn">Lưu thành viên</button>
+      <button type="button" class="btn secondary" data-close-dialog>Hủy</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="relationship-editor" class="editor-dialog">
+  <form id="relationship-form">
+    <h2 id="relationship-editor-title">Thêm quan hệ cha-con</h2>
+    <p id="relationship-form-message" class="page-message" role="alert"></p>
+    <div class="form-grid">
+      <div><label for="relationship-parent">Cha/mẹ</label><select id="relationship-parent" name="parent_member_id" required></select></div>
+      <div><label for="relationship-child">Con</label><select id="relationship-child" name="child_member_id" required></select></div>
+      <div><label for="relationship-type">Loại quan hệ</label><select id="relationship-type" name="relationship_type"><option value="BIOLOGICAL">Con ruột</option><option value="ADOPTED">Con nuôi</option></select></div>
+    </div>
+    <div class="row">
+      <button type="submit" class="btn">Lưu quan hệ</button>
+      <button type="button" class="btn secondary" data-close-dialog>Hủy</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="marriage-editor" class="editor-dialog">
+  <form id="marriage-form">
+    <h2 id="marriage-editor-title">Thêm hôn nhân</h2>
+    <p id="marriage-form-message" class="page-message" role="alert"></p>
+    <div class="form-grid">
+      <div><label for="marriage-spouse-1">Vợ/chồng thứ nhất</label><select id="marriage-spouse-1" name="spouse_1_member_id" required></select></div>
+      <div><label for="marriage-spouse-2">Vợ/chồng thứ hai</label><select id="marriage-spouse-2" name="spouse_2_member_id" required></select></div>
+      <div><label for="marriage-date">Ngày kết hôn</label><input id="marriage-date" name="marriage_date" type="date"></div>
+      <div><label for="marriage-status">Trạng thái</label><select id="marriage-status" name="status"><option value="MARRIED">Đang kết hôn</option><option value="DIVORCED">Đã ly hôn</option><option value="WIDOWED">Góa</option></select></div>
+    </div>
+    <div class="row">
+      <button type="submit" class="btn">Lưu hôn nhân</button>
+      <button type="button" class="btn secondary" data-close-dialog>Hủy</button>
+    </div>
+  </form>
+</dialog>
 <script type="module" src="src/components/Layout.js"></script>
 <script type="module" src="src/controllers/GenealogyController.js"></script>
 </body>

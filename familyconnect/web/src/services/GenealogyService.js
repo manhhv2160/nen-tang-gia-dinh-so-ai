@@ -34,4 +34,40 @@ export class GenealogyService extends ApiClient {
   getTree(familyId, branchId = '') {
     return this.get('/tree', { query: { family_id: familyId, branch_id: branchId || undefined } });
   }
+
+  createMember(member) {
+    return this.post('/members', member);
+  }
+
+  updateMember(memberId, changes) {
+    return this.patch(`/members/${memberId}`, changes);
+  }
+
+  removeMember(memberId) {
+    return this.delete(`/members/${memberId}`);
+  }
+
+  createRelationship(relationship) {
+    return this.post('/relationships', relationship);
+  }
+
+  updateRelationship(relationshipId, changes) {
+    return this.patch(`/relationships/${relationshipId}`, changes);
+  }
+
+  removeRelationship(relationshipId) {
+    return this.delete(`/relationships/${relationshipId}`);
+  }
+
+  createMarriage(marriage) {
+    return this.post('/marriages', marriage);
+  }
+
+  updateMarriage(marriageId, changes) {
+    return this.patch(`/marriages/${marriageId}`, changes);
+  }
+
+  removeMarriage(marriageId) {
+    return this.delete(`/marriages/${marriageId}`);
+  }
 }

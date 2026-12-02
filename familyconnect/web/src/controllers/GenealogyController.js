@@ -4,6 +4,7 @@ import { MemberProfile } from '../models/MemberProfile.js';
 import { DateFormatter } from '../utils/DateFormatter.js';
 import { GraphTreeParser } from '../utils/GraphTreeParser.js';
 import { EnumBinder } from '../components/EnumBinder.js';
+import { AuthGuard } from '../components/AuthGuard.js';
 
 export class GenealogyController {
   constructor(service = new GenealogyService()) {
@@ -11,8 +12,13 @@ export class GenealogyController {
     this.familyId = '';
     this.members = [];
     this.branches = [];
+    this.edges = [];
     this.tree = null;
     this.selectedMemberId = '';
+    this.canManage = false;
+    this.editingMemberId = '';
+    this.editingRelationshipId = '';
+    this.editingMarriageId = '';
     this.treeScale = 1;
     this.memberLoadId = 0;
     this.treeLoadId = 0;
@@ -50,6 +56,12 @@ export class GenealogyController {
   }
 
   async initTree() {
+    const user = AuthGuard.require();
+    if (!user) return;
+    this.canManage = user.isFamilyAdmin();
+    document.getElementById('tree-management').hidden = !this.canManage;
+    if (this.canManage) this.#initManager();
+
     const familySelect = document.getElementById('family');
     const message = document.getElementById('tree-message');
     const query = new URLSearchParams(globalThis.location.search);
@@ -87,6 +99,299 @@ export class GenealogyController {
       message.textContent = error.message;
       message.classList.add('error');
     }
+  }
+
+  #initManager() {
+    document.getElementById('add-member').addEventListener('click', () => this.#openMemberEditor());
+    document.getElementById('add-relationship').addEventListener('click', () => this.#openRelationshipEditor());
+    document.getElementById('add-marriage').addEventListener('click', () => this.#openMarriageEditor());
+    document.querySelectorAll('[data-close-dialog]').forEach((button) => {
+      button.addEventListener('click', () => button.closest('dialog').close());
+    });
+    document.getElementById('member-form').addEventListener('submit', (event) => this.#saveMember(event));
+    document.getElementById('relationship-form').addEventListener('submit', (event) => this.#saveRelationship(event));
+    document.getElementById('marriage-form').addEventListener('submit', (event) => this.#saveMarriage(event));
+  }
+
+  #showManagerMessage(text, isError = false) {
+    const message = document.getElementById('tree-management-message');
+    message.textContent = text;
+    message.classList.toggle('error', isError);
+  }
+
+  #showFormError(id, error) {
+    const message = document.getElementById(id);
+    message.textContent = error.message;
+    message.classList.add('error');
+  }
+
+  #clearFormError(id) {
+    const message = document.getElementById(id);
+    message.textContent = '';
+    message.classList.remove('error');
+  }
+
+  #populateMemberSelect(select, placeholder) {
+    select.replaceChildren(this.#option('', placeholder));
+    for (const member of this.members) {
+      select.appendChild(this.#option(member.member_id, member.full_name));
+    }
+  }
+
+  #openMemberEditor(memberId = '') {
+    const form = document.getElementById('member-form');
+    form.reset();
+    this.editingMemberId = memberId ? String(memberId) : '';
+    const branchSelect = form.elements.branch_id;
+    branchSelect.replaceChildren(this.#option('', 'Không phân nhánh'));
+    for (const branch of this.branches) {
+      branchSelect.appendChild(this.#option(branch.branch_id, branch.branch_name));
+    }
+    this.#clearFormError('member-form-message');
+
+    const title = document.getElementById('member-editor-title');
+    const profile = this.editingMemberId
+      ? this.members.find((member) => member.member_id === this.editingMemberId)
+      : null;
+    title.textContent = profile ? 'Chỉnh sửa thành viên' : 'Thêm thành viên';
+    if (profile) {
+      form.elements.full_name.value = profile.full_name;
+      form.elements.gender.value = profile.gender;
+      form.elements.date_of_birth.value = profile.date_of_birth?.slice(0, 10) ?? '';
+      form.elements.date_of_death.value = profile.date_of_death?.slice(0, 10) ?? '';
+      form.elements.generation.value = profile.generation ?? '';
+      form.elements.branch_id.value = profile.branch_id ?? '';
+      form.elements.occupation.value = profile.occupation ?? '';
+      form.elements.education.value = profile.education ?? '';
+      form.elements.address.value = profile.address ?? '';
+      form.elements.bio.value = profile.bio ?? '';
+    } else {
+      form.elements.gender.value = 'OTHER';
+    }
+    document.getElementById('member-editor').showModal();
+  }
+
+  async #saveMember(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const value = (name) => form.elements[name].value.trim();
+    const generation = value('generation');
+    const changes = {
+      full_name: value('full_name'),
+      gender: value('gender'),
+      date_of_birth: value('date_of_birth') || null,
+      date_of_death: value('date_of_death') || null,
+      generation: generation ? Number(generation) : null,
+      branch_id: value('branch_id') || null,
+      occupation: value('occupation') || null,
+      education: value('education') || null,
+      address: value('address') || null,
+      bio: value('bio') || null,
+    };
+    const submit = form.querySelector('[type="submit"]');
+    submit.disabled = true;
+    this.#clearFormError('member-form-message');
+    try {
+      const saved = this.editingMemberId
+        ? await this.service.updateMember(this.editingMemberId, changes)
+        : await this.service.createMember({ ...changes, family_id: this.familyId });
+      if (!saved?.member_id) throw new TypeError('Phản hồi lưu thành viên không hợp lệ');
+      this.selectedMemberId = String(saved.member_id);
+      document.getElementById('member-editor').close();
+      const refreshed = await this.#reloadTree();
+      this.#showManagerMessage(
+        refreshed ? 'Đã lưu thông tin thành viên.' : 'Đã lưu thành viên nhưng không thể tải lại cây gia phả.',
+        !refreshed,
+      );
+    } catch (error) {
+      this.#showFormError('member-form-message', error);
+    } finally {
+      submit.disabled = false;
+    }
+  }
+
+  async #deleteMember(memberId, name) {
+    if (!globalThis.confirm(`Xóa thành viên "${name}" khỏi gia phả?`)) return;
+    try {
+      await this.service.removeMember(memberId);
+      this.selectedMemberId = '';
+      const refreshed = await this.#reloadTree();
+      this.#showManagerMessage(
+        refreshed ? 'Đã xóa thành viên.' : 'Đã xóa thành viên nhưng không thể tải lại cây gia phả.',
+        !refreshed,
+      );
+    } catch (error) {
+      this.#showManagerMessage(error.message, true);
+    }
+  }
+
+  #openRelationshipEditor(edge = null) {
+    const form = document.getElementById('relationship-form');
+    form.reset();
+    this.editingRelationshipId = edge ? String(edge.relationship_id) : '';
+    const parentSelect = form.elements.parent_member_id;
+    const childSelect = form.elements.child_member_id;
+    parentSelect.disabled = false;
+    childSelect.disabled = false;
+    this.#populateMemberSelect(parentSelect, 'Chọn cha/mẹ');
+    this.#populateMemberSelect(childSelect, 'Chọn con');
+    this.#clearFormError('relationship-form-message');
+    document.getElementById('relationship-editor-title').textContent =
+      this.editingRelationshipId ? 'Chỉnh sửa quan hệ cha-con' : 'Thêm quan hệ cha-con';
+    if (edge) {
+      parentSelect.value = String(edge.parent_member_id);
+      childSelect.value = String(edge.child_member_id);
+      parentSelect.disabled = true;
+      childSelect.disabled = true;
+      form.elements.relationship_type.value = edge.relationship_type;
+    } else if (this.selectedMemberId) {
+      parentSelect.value = this.selectedMemberId;
+    }
+    document.getElementById('relationship-editor').showModal();
+  }
+
+  async #saveRelationship(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const parentId = form.elements.parent_member_id.value;
+    const childId = form.elements.child_member_id.value;
+    if (!this.editingRelationshipId && parentId === childId) {
+      this.#showFormError('relationship-form-message', new Error('Cha/mẹ và con phải là hai thành viên khác nhau.'));
+      return;
+    }
+    const submit = form.querySelector('[type="submit"]');
+    submit.disabled = true;
+    this.#clearFormError('relationship-form-message');
+    try {
+      if (this.editingRelationshipId) {
+        await this.service.updateRelationship(this.editingRelationshipId, {
+          relationship_type: form.elements.relationship_type.value,
+        });
+      } else {
+        await this.service.createRelationship({
+          parent_member_id: parentId,
+          child_member_id: childId,
+          relationship_type: form.elements.relationship_type.value,
+        });
+      }
+      document.getElementById('relationship-editor').close();
+      const refreshed = await this.#reloadTree();
+      this.#showManagerMessage(
+        refreshed ? 'Đã lưu quan hệ cha-con.' : 'Đã lưu quan hệ nhưng không thể tải lại cây gia phả.',
+        !refreshed,
+      );
+    } catch (error) {
+      this.#showFormError('relationship-form-message', error);
+    } finally {
+      submit.disabled = false;
+    }
+  }
+
+  async #deleteRelationship(edge) {
+    const parent = this.#memberName(edge.parent_member_id);
+    const child = this.#memberName(edge.child_member_id);
+    if (!globalThis.confirm(`Xóa quan hệ cha-con ${parent} → ${child}?`)) return;
+    try {
+      await this.service.removeRelationship(edge.relationship_id);
+      const refreshed = await this.#reloadTree();
+      this.#showManagerMessage(
+        refreshed ? 'Đã xóa quan hệ cha-con.' : 'Đã xóa quan hệ nhưng không thể tải lại cây gia phả.',
+        !refreshed,
+      );
+    } catch (error) {
+      this.#showManagerMessage(error.message, true);
+    }
+  }
+
+  #openMarriageEditor(edge = null) {
+    const form = document.getElementById('marriage-form');
+    form.reset();
+    this.editingMarriageId = edge ? String(edge.marriage_id) : '';
+    const firstSelect = form.elements.spouse_1_member_id;
+    const secondSelect = form.elements.spouse_2_member_id;
+    firstSelect.disabled = false;
+    secondSelect.disabled = false;
+    this.#populateMemberSelect(firstSelect, 'Chọn thành viên');
+    this.#populateMemberSelect(secondSelect, 'Chọn thành viên');
+    this.#clearFormError('marriage-form-message');
+    document.getElementById('marriage-editor-title').textContent =
+      this.editingMarriageId ? 'Chỉnh sửa hôn nhân' : 'Thêm hôn nhân';
+    if (edge) {
+      firstSelect.value = String(edge.spouse_1_member_id);
+      secondSelect.value = String(edge.spouse_2_member_id);
+      firstSelect.disabled = true;
+      secondSelect.disabled = true;
+      form.elements.marriage_date.value = edge.marriage_date?.slice(0, 10) ?? '';
+      form.elements.status.value = edge.status;
+    } else if (this.selectedMemberId) {
+      firstSelect.value = this.selectedMemberId;
+    }
+    document.getElementById('marriage-editor').showModal();
+  }
+
+  async #saveMarriage(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const firstId = form.elements.spouse_1_member_id.value;
+    const secondId = form.elements.spouse_2_member_id.value;
+    if (!this.editingMarriageId && firstId === secondId) {
+      this.#showFormError('marriage-form-message', new Error('Hai vợ/chồng phải là hai thành viên khác nhau.'));
+      return;
+    }
+    const submit = form.querySelector('[type="submit"]');
+    submit.disabled = true;
+    this.#clearFormError('marriage-form-message');
+    try {
+      if (this.editingMarriageId) {
+        await this.service.updateMarriage(this.editingMarriageId, {
+          marriage_date: form.elements.marriage_date.value || null,
+          status: form.elements.status.value,
+        });
+      } else {
+        await this.service.createMarriage({
+          spouse_1_member_id: firstId,
+          spouse_2_member_id: secondId,
+          marriage_date: form.elements.marriage_date.value || null,
+          status: form.elements.status.value,
+        });
+      }
+      document.getElementById('marriage-editor').close();
+      const refreshed = await this.#reloadTree();
+      this.#showManagerMessage(
+        refreshed ? 'Đã lưu thông tin hôn nhân.' : 'Đã lưu hôn nhân nhưng không thể tải lại cây gia phả.',
+        !refreshed,
+      );
+    } catch (error) {
+      this.#showFormError('marriage-form-message', error);
+    } finally {
+      submit.disabled = false;
+    }
+  }
+
+  async #deleteMarriage(edge) {
+    const first = this.#memberName(edge.spouse_1_member_id);
+    const second = this.#memberName(edge.spouse_2_member_id);
+    if (!globalThis.confirm(`Xóa quan hệ hôn nhân giữa ${first} và ${second}?`)) return;
+    try {
+      await this.service.removeMarriage(edge.marriage_id);
+      const refreshed = await this.#reloadTree();
+      this.#showManagerMessage(
+        refreshed ? 'Đã xóa quan hệ hôn nhân.' : 'Đã xóa hôn nhân nhưng không thể tải lại cây gia phả.',
+        !refreshed,
+      );
+    } catch (error) {
+      this.#showManagerMessage(error.message, true);
+    }
+  }
+
+  async #reloadTree() {
+    const branchSelect = document.getElementById('branch');
+    branchSelect.value = '';
+    return this.#loadTree(branchSelect, document.getElementById('tree-message'));
+  }
+
+  #memberName(memberId) {
+    return this.members.find((member) => member.member_id === String(memberId))?.full_name ?? `#${memberId}`;
   }
 
   async #loadFamilies(select, requestedId) {
@@ -234,17 +539,26 @@ export class GenealogyController {
     document.getElementById('tree-content').replaceChildren();
     document.getElementById('member-detail').replaceChildren();
     try {
-      const [branches, graph, profiles] = await Promise.all([
+      const [branches, graph, profiles, fullGraph] = await Promise.all([
         this.service.listBranches(this.familyId),
         this.service.getTree(this.familyId, branchSelect.value),
         this.service.listAllMembers(this.familyId),
+        this.canManage && branchSelect.value
+          ? this.service.getTree(this.familyId)
+          : Promise.resolve(null),
       ]);
-      if (requestId !== this.treeLoadId) return;
+      if (requestId !== this.treeLoadId) return false;
       if (!Array.isArray(branches)) throw new TypeError('Phản hồi danh sách nhánh không hợp lệ');
       if (!graph || !Array.isArray(graph.nodes) || !Array.isArray(graph.edges)) {
         throw new TypeError('Phản hồi cây gia phả không hợp lệ');
       }
+      if (!Array.isArray(profiles)) throw new TypeError('Phản hồi danh sách thành viên không hợp lệ');
+      if (fullGraph && (!Array.isArray(fullGraph.nodes) || !Array.isArray(fullGraph.edges))) {
+        throw new TypeError('Phản hồi cây gia phả không hợp lệ');
+      }
       this.branches = branches;
+      this.edges = fullGraph?.edges ?? graph.edges;
+      this.members = profiles.map((profile) => new MemberProfile(profile));
       this.#populateBranches(branchSelect);
       const profileById = new Map(profiles.map((profile) => [String(profile.member_id), profile]));
       graph.nodes = graph.nodes.map((node) => ({ ...profileById.get(String(node.member_id)), ...node }));
@@ -256,6 +570,7 @@ export class GenealogyController {
       if (selectedId) this.#selectMember(selectedId);
       else this.#renderEmptyTree();
       this.#searchTree();
+      return true;
     } catch (error) {
       if (requestId === this.treeLoadId) {
         document.getElementById('tree-content').replaceChildren();
@@ -263,6 +578,7 @@ export class GenealogyController {
         message.textContent = error.message;
         message.classList.add('error');
       }
+      return false;
     } finally {
       if (requestId === this.treeLoadId) branchSelect.disabled = false;
     }
@@ -383,7 +699,74 @@ export class GenealogyController {
       bio.textContent = profile.bio;
       card.appendChild(bio);
     }
+    if (this.canManage) this.#appendManagementControls(card, profile);
     document.getElementById('member-detail').replaceChildren(card);
+  }
+
+  #appendManagementControls(card, profile) {
+    const section = document.createElement('section');
+    section.className = 'genealogy-controls';
+    const heading = document.createElement('h3');
+    heading.textContent = 'Quản lý thành viên và quan hệ';
+    section.appendChild(heading);
+    const memberActions = document.createElement('div');
+    memberActions.className = 'row';
+    memberActions.append(
+      this.#managementButton('Sửa thành viên', () => this.#openMemberEditor(profile.member_id)),
+      this.#managementButton('Xóa thành viên', () => this.#deleteMember(profile.member_id, profile.full_name)),
+    );
+    section.appendChild(memberActions);
+
+    const parentChildEdges = this.edges.filter((edge) => edge.type === 'PARENT_CHILD'
+      && (String(edge.parent_member_id) === profile.member_id || String(edge.child_member_id) === profile.member_id));
+    const marriageEdges = this.edges.filter((edge) => edge.type === 'MARRIAGE'
+      && (String(edge.spouse_1_member_id) === profile.member_id || String(edge.spouse_2_member_id) === profile.member_id));
+    this.#appendEdgeList(section, 'Quan hệ cha-con', parentChildEdges, (edge) =>
+      `${this.#memberName(edge.parent_member_id)} → ${this.#memberName(edge.child_member_id)} · ${EnumHelper.label('RelationshipTypes', edge.relationship_type)}`,
+    (edge) => this.#openRelationshipEditor(edge), (edge) => this.#deleteRelationship(edge));
+    this.#appendEdgeList(section, 'Hôn nhân', marriageEdges, (edge) =>
+      `${this.#memberName(edge.spouse_1_member_id)} – ${this.#memberName(edge.spouse_2_member_id)} · ${EnumHelper.label('MarriageStatus', edge.status)}`,
+    (edge) => this.#openMarriageEditor(edge), (edge) => this.#deleteMarriage(edge));
+    card.appendChild(section);
+  }
+
+  #appendEdgeList(section, title, edges, labelFor, onEdit, onDelete) {
+    const heading = document.createElement('h4');
+    heading.textContent = title;
+    section.appendChild(heading);
+    if (!edges.length) {
+      const empty = document.createElement('p');
+      empty.className = 'muted';
+      empty.textContent = 'Chưa có quan hệ.';
+      section.appendChild(empty);
+      return;
+    }
+
+    const list = document.createElement('ul');
+    list.className = 'list';
+    for (const edge of edges) {
+      const item = document.createElement('li');
+      const label = document.createElement('span');
+      label.textContent = labelFor(edge);
+      const actions = document.createElement('div');
+      actions.className = 'row';
+      actions.append(
+        this.#managementButton('Sửa', () => onEdit(edge)),
+        this.#managementButton('Xóa', () => onDelete(edge)),
+      );
+      item.append(label, actions);
+      list.appendChild(item);
+    }
+    section.appendChild(list);
+  }
+
+  #managementButton(label, onClick) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn secondary small';
+    button.textContent = label;
+    button.addEventListener('click', onClick);
+    return button;
   }
 
   #searchTree() {
