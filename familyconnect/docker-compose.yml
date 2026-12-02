@@ -1,4 +1,4 @@
-# Mỗi service ở cổng nội bộ riêng và KHÔNG mở ra ngoài; chỉ gateway (8080) và web (3000) có "ports".
+# PostgreSQL dùng cổng 5434 trên host; ứng dụng trong Docker kết nối qua db:5432.
 name: familyconnect
 services:
   db:
@@ -12,8 +12,10 @@ services:
       timeout: 5s
       retries: 10
       start_period: 5s
+    ports:
+      - "127.0.0.1:5434:5432"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - pgdata5434:/var/lib/postgresql/data
       - ./db/init:/docker-entrypoint-initdb.d:ro
 
   gateway:
@@ -103,8 +105,6 @@ services:
       PORT: 3005
       DATABASE_URL: postgres://heritage_svc:heritage_dev_pw@db:5432/heritage_db
       GENEALOGY_URL: http://genealogy-service:3002
-    depends_on:
-      - db
 
   ai-service:
     build:
@@ -141,4 +141,5 @@ services:
       - gateway
 
 volumes:
-  pgdata:
+  pgdata5434:
+    name: familyconnect_pgdata_5434
