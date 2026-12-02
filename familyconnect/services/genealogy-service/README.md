@@ -75,11 +75,11 @@ $OutputEncoding = New-Object System.Text.UTF8Encoding
 Get-Content -Raw .\db\init\20-genealogy.sql | docker compose exec -T db psql -1 -v ON_ERROR_STOP=1 -U genealogy_svc -d genealogy_db
 ```
 
-Sau đó nạp dữ liệu mẫu. Tham số `sample_user_id` nên là ID của tài khoản SYSTEM_ADMIN trong `auth_db` (kiểm tra bằng `SELECT user_id, email FROM users;`):
+Sau đó nạp dữ liệu mẫu. Seed không tự chạy khi khởi động Docker; tham số `sample_user_id` phải là ID của tài khoản SYSTEM_ADMIN trong `auth_db` (kiểm tra bằng `SELECT user_id, email, role FROM users;`). Ví dụ dưới đây dùng ID `1` của tài khoản admin mặc định trong database mới; nếu ID truy vấn được khác, thay `1` bằng ID đó:
 
 ```powershell
 $OutputEncoding = New-Object System.Text.UTF8Encoding
-Get-Content -Raw .\db\seed\genealogy-sample.sql | docker compose exec -T db psql -v ON_ERROR_STOP=1 -v sample_user_id=2 -U genealogy_svc -d genealogy_db
+Get-Content -Encoding UTF8 -Raw .\db\seed\genealogy-sample.sql | docker compose exec -T db psql -v ON_ERROR_STOP=1 -v sample_user_id=1 -U genealogy_svc -d genealogy_db
 ```
 
 Các endpoint có thể thử qua gateway: `/api/v1/families`, `/api/v1/branches?family_id=<id>`, `/api/v1/members?family_id=<id>`, `/api/v1/relationships?member_id=<id>`, `/api/v1/marriages?member_id=<id>` và `/api/v1/tree?family_id=<id>`. Đăng nhập bằng tài khoản admin mặc định để lấy Bearer token. Dữ liệu seed không liên kết thành viên với tài khoản người dùng.
