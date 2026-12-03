@@ -108,7 +108,30 @@
     </div>
   </form>
 </dialog>
+<aside class="ai-chat-widget" aria-label="Trợ lý AI">
+  <section id="ai-chat-panel" class="ai-chat-panel" role="dialog" aria-labelledby="ai-chat-heading" hidden>
+    <header class="ai-chat-header">
+      <div>
+        <h2 id="ai-chat-heading">Trợ lý AI</h2>
+        <p>Hỏi về gia phả hoặc mối quan hệ</p>
+      </div>
+      <button id="ai-chat-close" type="button" class="ai-chat-close" aria-label="Đóng cửa sổ chat">Đóng</button>
+    </header>
+    <div id="ai-chat-messages" class="ai-chat-messages" role="log" aria-live="polite" aria-relevant="additions text">
+      <div class="ai-chat-message ai-chat-message-assistant">Xin chào! Bạn có thể hỏi về dòng họ hoặc hỏi “A là gì của B?”.</div>
+    </div>
+    <form id="ai-chat-form" class="ai-chat-form">
+      <label class="sr-only" for="ai-q">Nhập câu hỏi</label>
+      <input id="ai-q" type="text" maxlength="1000" autocomplete="off" placeholder="Nhập câu hỏi..." required>
+      <button id="ai-ask" type="submit" class="btn" aria-label="Gửi câu hỏi">Gửi</button>
+    </form>
+  </section>
+  <button id="ai-chat-toggle" class="ai-chat-toggle" type="button" aria-expanded="false" aria-controls="ai-chat-panel" aria-label="Mở trợ lý AI">
+    <span aria-hidden="true">AI</span>
+  </button>
+</aside>
 <script type="module" src="src/components/Layout.js"></script>
 <script type="module" src="src/controllers/GenealogyController.js"></script>
+<script type="module" src="src/controllers/AIController.js"></script>
 </body>
 </html>
