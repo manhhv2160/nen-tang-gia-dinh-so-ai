@@ -22,6 +22,7 @@ export const ROUTES = [
     { prefix: '/api/v1/events', target: process.env.EVENT_URL || 'http://localhost:3004' },
     { prefix: '/api/v1/rsvps', target: process.env.EVENT_URL || 'http://localhost:3004' },
     { prefix: '/api/v1/heritages', target: process.env.HERITAGE_URL || 'http://localhost:3005' },
+    { prefix: '/api/v1/files', target: process.env.HERITAGE_URL || 'http://localhost:3005' },
     { prefix: '/api/v1/ai', target: process.env.AI_URL || 'http://localhost:3006' },
     { prefix: '/api/v1/dashboard', target: process.env.REPORT_URL || 'http://localhost:3007' },
     { prefix: '/api/v1/audit-logs', target: process.env.REPORT_URL || 'http://localhost:3007' },
