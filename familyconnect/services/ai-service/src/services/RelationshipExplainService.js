@@ -1,6 +1,5 @@
 // Giải thích quan hệ bằng tiếng Việt, theo luật (không cần mô hình ngôn ngữ)
-import { GenealogyClient } from '../clients/GenealogyClient.js';
-import { assertFamilyAccess } from '../utils/access.js';
+import { GenealogyClient, assertFamilyAccess } from '../clients/GenealogyClient.js';
 
 function labelOf(relation, to) {
   const male = to.gender === 'MALE';
