@@ -1,6 +1,22 @@
 // Tóm tắt: có mô hình ngôn ngữ thì dùng mô hình, không có (hoặc lỗi) thì tóm tắt bằng cách chọn câu quan trọng
-import { tokenize } from '../../../../shared/src/text.js';
 import { LlmProvider } from '../providers/LlmProvider.js';
+
+
+export function normalizeText(text) {
+  return String(text ?? '')
+    .toLowerCase()
+    .replace(/đ/g, 'd')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function tokenize(text) {
+  const n = normalizeText(text);
+  return n ? n.split(' ') : [];
+}
 
 const STOP = new Set('la va cua o trong cho cac nhung mot co khong duoc de den tu voi da se nay do thi ma cung rat'.split(' '));
 
