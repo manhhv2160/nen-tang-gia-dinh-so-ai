@@ -1,8 +1,10 @@
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
+const swaggerUi = require('swagger-ui-express');
+const client = require('prom-client');
+const swaggerDocument = require('./config/swagger.js');
 
-// Import các module và middleware tự viết
 const { verifyToken } = require('./middleware/auth.js');
 const { setupProxies } = require('./proxy/index.js');
 const requestLogger = require('./middleware/requestLogger.js');
@@ -11,20 +13,20 @@ const errorHandler = require('./middleware/errorHandler.js');
 
 const app = express();
 
-app.use(cors());
+// Thu thập metrics mặc định cho Prometheus
+client.collectDefaultMetrics();
 
-// 1. Thêm requestLogger theo yêu cầu của Bảo
+app.use(cors({
+    origin: process.env.CORS_ORIGIN || 'http://localhost:8080',
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+    allowedHeaders: ['Content-Type', 'Authorization']
+}));
+
 app.use(requestLogger);
-
-// 2. Thêm giới hạn request chung (chống spam)
 app.use(apiLimiter);
-
-// Phục vụ thư mục web (frontend) tĩnh
 app.use(express.static(path.join(__dirname, '../../web')));
 
-// KHÔNG dùng express.json() ở gateway: nó đọc mất body của POST nên request login/register sẽ bị treo
-
-// Xóa mọi header x-user-* do client gửi lên (chống giả danh)
+// Xóa header giả x-user-*
 app.use((req, res, next) => {
     for (const header in req.headers) {
         if (header.toLowerCase().startsWith('x-user-')) {
@@ -34,7 +36,7 @@ app.use((req, res, next) => {
     next();
 });
 
-// Chặn truy cập trực tiếp vào các api nội bộ
+// Chặn truy cập trực tiếp api nội bộ
 app.use((req, res, next) => {
     if (req.path.includes('/internal/')) {
         return res.status(403).json({
@@ -47,16 +49,22 @@ app.use((req, res, next) => {
     next();
 });
 
-// Kiểm tra sức khỏe Gateway
+// Tài liệu API Swagger UI tại /docs (FMLCN-83)
+app.use('/docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
+
+// Endpoint scrape metrics cho Prometheus (FMLCN-83)
+app.get('/metrics', async (req, res) => {
+    res.set('Content-Type', client.register.contentType);
+    res.end(await client.register.metrics());
+});
+
 app.get('/health', (req, res) => res.status(200).json({ status: 'Gateway is OK' }));
 
 // Kiểm tra JWT
 app.use(verifyToken);
 
-// Chuyển tiếp request đến đúng service
+// Chuyển tiếp request
 setupProxies(app);
-
-// 3. Sử dụng file errorHandler.js đã tách riêng
 app.use(errorHandler);
 
 module.exports = app;
