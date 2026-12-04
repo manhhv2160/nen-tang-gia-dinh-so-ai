@@ -17,13 +17,12 @@ const app = express();
 client.collectDefaultMetrics();
 
 app.use(cors({
-    origin: process.env.CORS_ORIGIN || 'http://localhost:8080',
+    origin: process.env.CORS_ORIGIN || 'http://localhost:3000',
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
     allowedHeaders: ['Content-Type', 'Authorization']
 }));
 
 app.use(requestLogger);
-app.use(apiLimiter);
 // Chỉ giới hạn API; không tính static files hay health checks.
 app.use('/api', apiLimiter);
 app.use('/api/v1/auth/login', loginLimiter);

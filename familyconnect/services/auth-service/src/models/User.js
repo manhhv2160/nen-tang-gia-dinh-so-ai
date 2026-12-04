@@ -31,13 +31,46 @@ class User {
     }
 
     // Lấy danh sách tất cả user (không trả password_hash)
-    static async findAll() {
+    static async findAll({ q = null, role = null, limit = 50, offset = 0, sort = '-created_at' } = {}) {
+        const sortFields = { created_at: 'created_at', full_name: 'full_name' };
+        const descending = sort.startsWith('-');
+        const sortField = descending ? sort.slice(1) : sort;
+        const sortColumn = sortFields[sortField];
+        if (!sortColumn) {
+            throw new Error('Unsupported user sort field');
+        }
+
+        const filters = [role || null, q ? `%${q}%` : null];
+        const where = `
+            WHERE ($1::text IS NULL OR role = $1)
+              AND ($2::text IS NULL OR email ILIKE $2 OR full_name ILIKE $2)
+        `;
+        const [usersResult, countResult] = await Promise.all([
+            pool.query(
+                `SELECT user_id, email, full_name, role, created_at, updated_at
+                 FROM users ${where}
+                 ORDER BY ${sortColumn} ${descending ? 'DESC' : 'ASC'}, user_id ASC
+                 LIMIT $3 OFFSET $4`,
+                [...filters, limit, offset]
+            ),
+            pool.query(`SELECT COUNT(*)::int AS total FROM users ${where}`, filters)
+        ]);
+
+        return { users: usersResult.rows, total: countResult.rows[0].total };
+    }
+
+    static async getStats() {
         const query = `
-            SELECT user_id, email, full_name, role, created_at, updated_at
-            FROM users ORDER BY created_at DESC;
+            SELECT COALESCE(SUM(user_count), 0)::int AS users_count,
+                   COALESCE(jsonb_object_agg(role, user_count), '{}'::jsonb) AS users_by_role
+            FROM (
+                SELECT role, COUNT(*)::int AS user_count
+                FROM users
+                GROUP BY role
+            ) role_counts;
         `;
         const { rows } = await pool.query(query);
-        return rows;
+        return rows[0];
     }
 
     // Cập nhật vai trò người dùng
@@ -49,6 +82,19 @@ class User {
             RETURNING user_id, email, full_name, role, updated_at;
         `;
         const { rows } = await pool.query(query, [role, userId]);
+        return rows[0];
+    }
+
+    static async verify(userId, newRole, isVerified) {
+        const query = `
+            UPDATE users
+            SET role = CASE WHEN role = 'GUEST' THEN $1 ELSE role END,
+                is_verified = $2,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE user_id = $3
+            RETURNING user_id, email, full_name, role, is_verified, updated_at;
+        `;
+        const { rows } = await pool.query(query, [newRole, isVerified, userId]);
         return rows[0];
     }
 

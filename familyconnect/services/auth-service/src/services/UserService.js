@@ -2,10 +2,11 @@
 const User = require('../models/User');
 
 const UserService = {
-    getAllUsers: async () => {
-        // Hàm này lấy toàn bộ user từ model, cần định nghĩa trong User.js
-        return await User.findAll();
+    getAllUsers: async (filters) => {
+        return await User.findAll(filters);
     },
+
+    getStats: async () => await User.getStats(),
 
     getUserById: async (userId) => {
         return await User.findById(userId);
@@ -21,9 +22,7 @@ const UserService = {
         return await User.delete(userId);
     },
 
-    // Xử lý task FMLCN-44: Nâng cấp user thành FAMILY_MEMBER và bật cờ is_verified
     verifyUser: async (userId, newRole, isVerified) => {
-        // Hàm này gọi verify xuống model, cần định nghĩa trong User.js
         return await User.verify(userId, newRole, isVerified);
     }
 };

@@ -8,11 +8,13 @@ const createUsersTable = async () => {
             password_hash VARCHAR(255) NOT NULL,
             role VARCHAR(50) DEFAULT 'GUEST',
             full_name VARCHAR(255),
+            is_verified BOOLEAN NOT NULL DEFAULT FALSE,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );
     `;
     await pool.query(query);
+    await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS is_verified BOOLEAN NOT NULL DEFAULT FALSE;');
     console.log('✅ Đã kiểm tra/tạo bảng "users" trong Database thành công');
 };
 

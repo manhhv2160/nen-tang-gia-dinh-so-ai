@@ -6,10 +6,9 @@ services:
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+    
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d postgres"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -54,7 +53,7 @@ services:
       PORT: 3001
       JWT_SECRET: ${JWT_SECRET:-familyconnect_secret_key_2026}
       DATABASE_URL: ${AUTH_DATABASE_URL:-postgres://auth_svc:auth_dev_pw@db:5432/auth_db}
-      DATABASE_URL: postgres://auth_svc:auth_dev_pw@db:5432/auth_db
+      REPORT_URL: http://report-service:3007
       SEED_DEFAULT_USERS: "${SEED_DEFAULT_USERS:-true}"
       DEFAULT_ADMIN_EMAIL: "${DEFAULT_ADMIN_EMAIL:-admin@familyconnect.test}"
       DEFAULT_ADMIN_PASSWORD: "${DEFAULT_ADMIN_PASSWORD:-FC-Local-Admin-2026!}"
