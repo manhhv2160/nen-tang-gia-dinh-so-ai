@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FamilyConnect – Quản lý dòng họ</title>
+<link rel="stylesheet" href="css/base.css">
+</head>
+<body data-page="family-management">
+<div class="app">
+<aside class="sidebar" id="sidebar"></aside>
+<main class="main">
+  <div class="page-head"><h1>Quản lý dòng họ</h1></div>
+  <div class="toolbar">
+    <div><label for="family">Dòng họ</label><select id="family"></select></div>
+    <button id="add-family" type="button" class="btn" hidden>Thêm dòng họ</button>
+  </div>
+  <p id="management-message" class="page-message" role="status" aria-live="polite"></p>
+  <section class="card">
+    <h2>Thông tin dòng họ</h2>
+    <form id="family-form">
+      <div class="form-grid">
+        <div><label for="family-name">Tên dòng họ</label><input id="family-name" name="family_name" maxlength="255" required></div>
+        <div><label for="family-origin">Nơi khởi nguồn</label><input id="family-origin" name="origin_place" maxlength="255"></div>
+        <div><label for="family-description">Mô tả</label><textarea id="family-description" name="description" maxlength="10000" rows="3"></textarea></div>
+      </div>
+      <div class="row">
+        <button id="save-family" type="submit" class="btn">Lưu thông tin</button>
+        <button id="delete-family" type="button" class="btn danger" hidden>Xóa dòng họ</button>
+      </div>
+    </form>
+  </section>
+  <section class="card">
+    <div class="page-head"><h2>Quản lý nhánh họ</h2><button id="add-branch" type="button" class="btn">Thêm nhánh</button></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Tên nhánh</th><th>Mô tả</th><th>Thao tác</th></tr></thead>
+        <tbody id="branches-body"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+</div>
+<dialog id="family-create-dialog" class="editor-dialog">
+  <form id="family-create-form">
+    <h2>Thêm dòng họ</h2>
+    <p id="family-create-error" class="page-message" role="alert"></p>
+    <div class="form-grid">
+      <div><label for="new-family-name">Tên dòng họ</label><input id="new-family-name" name="family_name" maxlength="255" required></div>
+      <div><label for="new-family-origin">Nơi khởi nguồn</label><input id="new-family-origin" name="origin_place" maxlength="255"></div>
+      <div><label for="new-family-description">Mô tả</label><textarea id="new-family-description" name="description" maxlength="10000" rows="3"></textarea></div>
+    </div>
+    <div class="row">
+      <button type="submit" class="btn">Tạo dòng họ</button>
+      <button type="button" class="btn secondary" data-close-dialog>Hủy</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="branch-dialog" class="editor-dialog">
+  <form id="branch-form">
+    <h2 id="branch-dialog-title">Thêm nhánh</h2>
+    <p id="branch-form-error" class="page-message" role="alert"></p>
+    <div class="form-grid">
+      <div><label for="branch-name">Tên nhánh</label><input id="branch-name" name="branch_name" maxlength="255" required></div>
+      <div><label for="branch-description">Mô tả</label><textarea id="branch-description" name="description" maxlength="10000" rows="3"></textarea></div>
+    </div>
+    <div class="row">
+      <button type="submit" class="btn">Lưu nhánh</button>
+      <button type="button" class="btn secondary" data-close-dialog>Hủy</button>
+    </div>
+  </form>
+</dialog>
+<script type="module" src="src/components/Layout.js"></script>
+<script type="module" src="src/controllers/FamilyManagementController.js"></script>
+</body>
+</html>

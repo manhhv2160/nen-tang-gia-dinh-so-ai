@@ -27,6 +27,14 @@
   </table></div>
 </section>
 
+<section class="card"><h2>Dòng họ</h2>
+  <p id="families-notice" class="page-message" role="status" aria-live="polite">Đang tải danh sách dòng họ...</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Mã dòng họ</th><th>Tên dòng họ</th><th>Nơi khởi nguồn</th><th>Mô tả</th><th></th></tr></thead>
+    <tbody id="families-body"></tbody>
+  </table></div>
+</section>
+
 <section class="grid">
   <div class="card"><h2>Chờ xác minh thành viên</h2>
     <ul class="list"><li>Nguyễn Thu Hà <span class="row"><button type="button" class="btn small">Duyệt</button><button type="button" class="btn danger small">Từ chối</button></span></li></ul>
@@ -60,7 +68,8 @@
 </section>
 </main>
 </div>
-<script src="src/components/Layout.js"></script>
+<script type="module" src="src/components/Layout.js"></script>
 <script type="module" src="src/components/EnumBinder.js"></script>
+<script type="module" src="src/controllers/AdminFamiliesController.js"></script>
 </body>
 </html>

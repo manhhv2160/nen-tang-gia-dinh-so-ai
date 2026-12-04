@@ -1,4 +1,4 @@
-# Mỗi service ở cổng nội bộ riêng và KHÔNG mở ra ngoài; chỉ gateway (8080) và web (3000) có "ports".
+# PostgreSQL dùng cổng 5434 trên host; ứng dụng trong Docker kết nối qua db:5432.
 name: familyconnect
 services:
   db:
@@ -6,8 +6,18 @@ services:
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    ports:
+      - "127.0.0.1:5434:5432"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - pgdata5434:/var/lib/postgresql/data
       - ./db/init:/docker-entrypoint-initdb.d:ro
 
   gateway:
@@ -26,7 +36,7 @@ services:
       AI_URL: http://ai-service:3006
       REPORT_URL: http://report-service:3007
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     depends_on:
       - auth-service
       - genealogy-service
@@ -44,8 +54,15 @@ services:
       PORT: 3001
       JWT_SECRET: ${JWT_SECRET:-familyconnect_secret_key_2026}
       DATABASE_URL: ${AUTH_DATABASE_URL:-postgres://auth_svc:auth_dev_pw@db:5432/auth_db}
+      DATABASE_URL: postgres://auth_svc:auth_dev_pw@db:5432/auth_db
+      SEED_DEFAULT_USERS: "${SEED_DEFAULT_USERS:-true}"
+      DEFAULT_ADMIN_EMAIL: "${DEFAULT_ADMIN_EMAIL:-admin@familyconnect.test}"
+      DEFAULT_ADMIN_PASSWORD: "${DEFAULT_ADMIN_PASSWORD:-FC-Local-Admin-2026!}"
+      DEFAULT_TEST_EMAIL: "${DEFAULT_TEST_EMAIL:-test@familyconnect.test}"
+      DEFAULT_TEST_PASSWORD: "${DEFAULT_TEST_PASSWORD:-FC-Local-User-2026!}"
     depends_on:
-      - db
+      db:
+        condition: service_healthy
 
   genealogy-service:
     build:
@@ -55,8 +72,10 @@ services:
       PORT: 3002
       DATABASE_URL: postgres://genealogy_svc:genealogy_dev_pw@db:5432/genealogy_db
       AUTH_URL: http://auth-service:3001
+      REPORT_URL: http://report-service:3007
     depends_on:
       - db
+      - report-service
 
   community-service:
     build:
@@ -66,8 +85,10 @@ services:
       PORT: 3003
       DATABASE_URL: postgres://community_svc:community_dev_pw@db:5432/community_db
       GENEALOGY_URL: http://genealogy-service:3002
+      REPORT_URL: http://report-service:3007
     depends_on:
       - db
+      - report-service
 
   event-service:
     build:
@@ -88,8 +109,6 @@ services:
       PORT: 3005
       DATABASE_URL: postgres://heritage_svc:heritage_dev_pw@db:5432/heritage_db
       GENEALOGY_URL: http://genealogy-service:3002
-    depends_on:
-      - db
 
   ai-service:
     build:
@@ -121,7 +140,7 @@ services:
       - ./web:/usr/share/nginx/html:ro
       - ./infra/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
     ports:
-      - "3000:80"
+      - "127.0.0.1:3000:80"
     depends_on:
       - gateway
 
@@ -146,3 +165,5 @@ services:
 
 volumes:
   pgdata:
+  pgdata5434:
+    name: familyconnect_pgdata_5434
