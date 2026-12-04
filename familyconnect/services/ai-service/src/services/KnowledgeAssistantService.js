@@ -1,12 +1,12 @@
 // Trợ lý hỏi đáp: tìm thông tin liên quan trong gia phả rồi nhờ mô hình ngôn ngữ trả lời dựa trên đó
 import { AppError, ErrorCodes } from '../../../../shared/src/AppError.js';
-import { tokenize } from '../../../../shared/src/text.js';
-import { GenealogyClient } from '../clients/GenealogyClient.js';
+import { tokenize } from './SummarizationService.js';
+import { GenealogyClient, assertFamilyAccess } from '../clients/GenealogyClient.js';
 import { HeritageClient } from '../clients/HeritageClient.js';
 import { LlmProvider } from '../providers/LlmProvider.js';
-import { assertFamilyAccess } from '../utils/access.js';
 
-const STOP = new Set('la va cua o trong cho cac nhung mot co khong duoc de den tu voi da se nay do thi ma cung rat ai gi nao the nhu bao nhieu sao khi nao toi ban minh cho biet hay ve'.split(' '));
+// Không đưa 'minh' vào danh sách này: sau khi bỏ dấu nó trùng với tên Minh.
+const STOP = new Set('la va cua o trong cho cac nhung mot co khong duoc de den tu voi da se nay do thi ma cung rat ai gi nao the nhu bao nhieu sao khi nao toi ban cho biet hay ve'.split(' '));
 
 function keywords(question) {
   const out = [];
@@ -26,10 +26,19 @@ export const KnowledgeAssistantService = {
 
     const members = new Map();
     const heritages = new Map();
-    const results = await Promise.allSettled(keywords(question).flatMap((k) => [
-      GenealogyClient.searchMembers(k, [familyId], 5, user).then((r) => r.forEach((m) => members.set(m.member_id, m))),
-      HeritageClient.search(k, [familyId], 5, user).then((r) => r.forEach((h) => heritages.set(h.heritage_id, h))),
+    // Tìm theo cả cụm tên trước (ví dụ "Nguyễn Văn Minh") để kết quả khớp đúng người xếp đầu, rồi mới tìm từng từ khóa
+    const words = keywords(question);
+    const queries = words.length > 1 ? [words.join(' '), ...words] : words;
+    const results = await Promise.allSettled(queries.flatMap((k) => [
+      GenealogyClient.searchMembers(k, [familyId], 5, user),
+      HeritageClient.search(k, [familyId], 5, user),
     ]));
+    // Gom theo đúng thứ tự truy vấn (không theo thứ tự hoàn thành)
+    results.forEach((r, i) => {
+      if (r.status !== 'fulfilled') return;
+      const [map, key] = i % 2 === 0 ? [members, 'member_id'] : [heritages, 'heritage_id'];
+      for (const item of r.value) if (!map.has(item[key])) map.set(item[key], item);
+    });
     if (results.length && results.every((r) => r.status === 'rejected')) throw AppError.serviceUnavailable();
 
     const memberList = [...members.values()].slice(0, 8);
