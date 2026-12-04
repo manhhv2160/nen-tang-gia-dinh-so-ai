@@ -49,6 +49,7 @@ Không đọc bảng của service khác và không có khóa ngoại sang servi
 
 - `PORT` (mặc định `3002`, phải nằm trong khoảng 1–65535).
 - `DATABASE_URL` (mặc định kết nối PostgreSQL cục bộ cho phát triển).
+- `REDIS_URL` (mặc định `redis://localhost:6379`, dùng cache response GET với TTL 60 giây; cache được phân vùng theo người dùng/vai trò và làm mới khi có request ghi).
 - `REPORT_URL` (mặc định `http://localhost:3007`, được `AuditClient` sử dụng).
 - `AUTH_URL` (mặc định `http://localhost:3001`, dùng bởi `AuthClient` để tra cứu và cập nhật vai trò tài khoản liên kết).
 

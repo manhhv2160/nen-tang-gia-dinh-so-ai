@@ -12,6 +12,7 @@ const config = Object.freeze({
     port,
     databaseUrl: process.env.DATABASE_URL
         || 'postgres://genealogy_svc:genealogy_dev_pw@localhost:5432/genealogy_db',
+    redisUrl: process.env.REDIS_URL || 'redis://localhost:6379',
     authUrl: serviceUrl(process.env.AUTH_URL, 'http://localhost:3001'),
     reportUrl: serviceUrl(process.env.REPORT_URL, 'http://localhost:3007'),
 });
