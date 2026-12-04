@@ -1,7 +1,6 @@
 // Gợi ý theo từ khóa: thành viên cùng họ/cùng thế hệ và tư liệu có nhắc tới tên thành viên
-import { GenealogyClient } from '../clients/GenealogyClient.js';
+import { GenealogyClient, assertFamilyAccess } from '../clients/GenealogyClient.js';
 import { HeritageClient } from '../clients/HeritageClient.js';
-import { assertFamilyAccess } from '../utils/access.js';
 
 export const RecommendationService = {
   async recommend({ user, memberId, limit }) {
