@@ -1,10 +1,54 @@
 // Trang quản trị: người dùng, xác minh thành viên, nhật ký hệ thống
 import { AuthGuard } from '../components/AuthGuard.js';
 import { EnumBinder } from '../components/EnumBinder.js';
-import { AdminService } from '../services/AdminService.js';
-import { ReportService } from '../services/ReportService.js';
+import { ApiClient } from '../services/ApiClient.js';
 import { Labels } from '../constants/Enums.js';
 import { errorText } from '../utils/ErrorText.js';
+
+// ---- Lớp gọi API: để ngay trong file này (không thêm file mới) ----
+class AdminService extends ApiClient {
+  listUsers({ q, role } = {}) {
+    return this.get('/users', { query: { q, role } });
+  }
+
+  /** Theo hợp đồng là PATCH /users/:id; auth-service hiện mới có PUT /users/:id/role nên thử tiếp khi gặp 404. */
+  async changeRole(userId, role) {
+    try {
+      return await this.patch(`/users/${userId}`, { role });
+    } catch (err) {
+      if (err.statusCode !== 404) throw err;
+      return this.request('PUT', `/users/${userId}/role`, { body: { role } });
+    }
+  }
+
+  /** Lấy họ tên theo danh sách user_id (tối đa 50), trả Map id -> họ tên. */
+  async lookupNames(ids) {
+    const unique = [...new Set(ids.filter(Boolean))].slice(0, 50);
+    if (!unique.length) return new Map();
+    const list = await this.get('/user-lookup', { query: { ids: unique.join(',') } });
+    return new Map(list.map((u) => [String(u.user_id), u.full_name]));
+  }
+
+  families() {
+    return this.get('/families');
+  }
+
+  /** Thành viên chưa xác minh của một dòng họ. */
+  pendingMembers(familyId) {
+    return this.get('/members', { query: { family_id: familyId, is_verified: false } });
+  }
+
+  verifyMember(memberId) {
+    return this.post(`/members/${memberId}/verify`);
+  }
+}
+
+class ReportService extends ApiClient {
+  /** Nhật ký hệ thống (SYSTEM_ADMIN): GET /audit-logs. filters: user_id, action, entity_type, entity_id, from, to, sort, limit, offset. */
+  auditLogs(filters = {}) {
+    return this.get('/audit-logs', { query: filters });
+  }
+}
 
 const $ = (id) => document.getElementById(id);
 const pad = (x) => String(x).padStart(2, '0');
