@@ -4,6 +4,8 @@ services:
   db:
     image: postgres:16-alpine
     environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
     healthcheck:
@@ -25,6 +27,7 @@ services:
     environment:
       PORT: 8080
       JWT_SECRET: ${JWT_SECRET:-familyconnect_secret_key_2026}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
       AUTH_URL: http://auth-service:3001
       GENEALOGY_URL: http://genealogy-service:3002
       COMMUNITY_URL: http://community-service:3003
@@ -50,6 +53,7 @@ services:
     environment:
       PORT: 3001
       JWT_SECRET: ${JWT_SECRET:-familyconnect_secret_key_2026}
+      DATABASE_URL: ${AUTH_DATABASE_URL:-postgres://auth_svc:auth_dev_pw@db:5432/auth_db}
       DATABASE_URL: postgres://auth_svc:auth_dev_pw@db:5432/auth_db
       SEED_DEFAULT_USERS: "${SEED_DEFAULT_USERS:-true}"
       DEFAULT_ADMIN_EMAIL: "${DEFAULT_ADMIN_EMAIL:-admin@familyconnect.test}"
@@ -140,6 +144,26 @@ services:
     depends_on:
       - gateway
 
+  prometheus:
+    image: prom/prometheus:latest
+    volumes:
+      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+    depends_on:
+      - gateway
+
+  grafana:
+    image: grafana/grafana:latest
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    ports:
+      - "3008:3000"
+    depends_on:
+      - prometheus
+
 volumes:
+  pgdata:
   pgdata5434:
     name: familyconnect_pgdata_5434
