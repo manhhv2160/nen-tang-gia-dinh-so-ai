@@ -1,9 +1,13 @@
 import express from 'express';
 import { registerHealthRoute } from '../../../shared/src/healthRoute.js';
+import { ApiResponse } from '../../../shared/src/ApiResponse.js';
+import aiRoutes from './routes/ai.routes.js';
 
 const app = express();
+app.use(express.json());
 
 registerHealthRoute(app, 'ai-service');
+
 app.use('/api/ai', aiRoutes);
 
 app.use((err, req, res, next) => {
@@ -12,4 +16,5 @@ app.use((err, req, res, next) => {
   }
   return ApiResponse.fromError(res, err);
 });
+
 export default app;
