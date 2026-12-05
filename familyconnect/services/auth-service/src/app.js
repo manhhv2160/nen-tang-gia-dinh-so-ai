@@ -23,6 +23,7 @@ const authRoutes = require('./routes/auth.routes');
 const userRoutes = require('./routes/user.routes');
 const internalRoutes = require('./routes/internal.routes');
 
+// 2. Sử dụng route
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/internal', internalRoutes);

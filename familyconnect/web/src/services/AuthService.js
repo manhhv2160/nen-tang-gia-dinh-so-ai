@@ -1,16 +1,14 @@
-// Xác thực, đăng ký, đăng nhập, JWT
+// Xác thực, đăng ký, đăng nhập, JWT & Quản lý tài khoản
 import { ApiClient } from './ApiClient.js';
 import { StorageHelper } from '../utils/StorageHelper.js';
 
 export class AuthService extends ApiClient {
-  /** Đăng nhập, lưu phiên, trả về thông tin người dùng. */
   async login(email, password) {
     const data = await this.post('/auth/login', { email, password }, { auth: false });
     StorageHelper.setSession({ token: data.token, user: data.user });
     return data.user;
   }
 
-  /** Đăng ký tài khoản mới (vai trò mặc định GUEST). */
   register({ full_name, email, password }) {
     return this.post(
       '/auth/register',
@@ -19,9 +17,36 @@ export class AuthService extends ApiClient {
     );
   }
 
-  /** Lấy thông tin người dùng hiện tại từ server. */
   me() {
     return this.get('/auth/me');
+  }
+
+  listUsers() {
+    return this.get('/users');
+  }
+
+  getUserById(userId) {
+    return this.get(`/users/${userId}`);
+  }
+
+  updateProfile(userId, payload) {
+    return this.request('PUT', `/users/${userId}`, { body: payload });
+  }
+
+  updateUserRole(userId, role) {
+    return this.request('PUT', `/users/${userId}/role`, { body: { role } });
+  }
+
+  verifyUser(userId) {
+    return this.request('PUT', `/users/${userId}/verify`, { body: {} });
+  }
+
+  deleteUser(userId) {
+    return this.delete(`/users/${userId}`);
+  }
+
+  getUserStats() {
+    return this.get('/users/stats');
   }
 
   logout() {

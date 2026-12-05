@@ -29,12 +29,22 @@ const httpRequestDuration = new client.Histogram({
     buckets: [0.01, 0.05, 0.1, 0.3, 0.5, 1, 2]
 });
 
+// Nhãn route: chỉ giữ chi tiết cho /api và /health, file tĩnh gom vào "static"
+// để Prometheus không bị phình số lượng nhãn.
+function metricRoute(req) {
+    if (req.route) return req.route.path;
+    if (req.path.startsWith('/api') || req.path.startsWith('/health')) {
+        return req.path.split('/').slice(0, 4).join('/');
+    }
+    return 'static';
+}
+
 app.use((req, res, next) => {
     const start = process.hrtime();
     res.on('finish', () => {
         const diff = process.hrtime(start);
         const durationInSeconds = diff[0] + diff[1] / 1e9;
-        const routePath = req.route ? req.route.path : req.path;
+        const routePath = metricRoute(req);
         httpRequestsTotal.inc({ method: req.method, route: routePath, status_code: res.statusCode });
         httpRequestDuration.observe({ method: req.method, route: routePath, status_code: res.statusCode }, durationInSeconds);
     });
@@ -54,6 +64,9 @@ app.use('/api/v1/auth/login', loginLimiter);
 
 // Phục vụ thư mục web (frontend) tĩnh
 app.use(express.static(path.join(__dirname, '../../web')));
+
+// Không có favicon: trả 204 thay vì 401
+app.get('/favicon.ico', (req, res) => res.status(204).end());
 
 // Xóa header giả x-user-*
 app.use((req, res, next) => {
