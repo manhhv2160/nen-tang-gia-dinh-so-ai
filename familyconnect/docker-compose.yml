@@ -6,8 +6,6 @@ services:
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
       interval: 5s
@@ -54,7 +52,6 @@ services:
       PORT: 3001
       JWT_SECRET: ${JWT_SECRET:-familyconnect_secret_key_2026}
       DATABASE_URL: ${AUTH_DATABASE_URL:-postgres://auth_svc:auth_dev_pw@db:5432/auth_db}
-      DATABASE_URL: postgres://auth_svc:auth_dev_pw@db:5432/auth_db
       SEED_DEFAULT_USERS: "${SEED_DEFAULT_USERS:-true}"
       DEFAULT_ADMIN_EMAIL: "${DEFAULT_ADMIN_EMAIL:-admin@familyconnect.test}"
       DEFAULT_ADMIN_PASSWORD: "${DEFAULT_ADMIN_PASSWORD:-FC-Local-Admin-2026!}"
@@ -158,6 +155,8 @@ services:
     environment:
       - GF_SECURITY_ADMIN_USER=admin
       - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
     ports:
       - "3008:3000"
     depends_on:

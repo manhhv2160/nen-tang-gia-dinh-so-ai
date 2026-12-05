@@ -13,8 +13,33 @@ const errorHandler = require('./middleware/errorHandler.js');
 
 const app = express();
 
-// Thu thập metrics mặc định cho Prometheus
+// Thu thập metrics mặc định & HTTP request metrics cho Prometheus (FMLCN-83)
 client.collectDefaultMetrics();
+
+const httpRequestsTotal = new client.Counter({
+    name: 'gateway_http_requests_total',
+    help: 'Tổng số HTTP request đi qua API Gateway',
+    labelNames: ['method', 'route', 'status_code']
+});
+
+const httpRequestDuration = new client.Histogram({
+    name: 'gateway_http_request_duration_seconds',
+    help: 'Thời gian xử lý request tại API Gateway (giây)',
+    labelNames: ['method', 'route', 'status_code'],
+    buckets: [0.01, 0.05, 0.1, 0.3, 0.5, 1, 2]
+});
+
+app.use((req, res, next) => {
+    const start = process.hrtime();
+    res.on('finish', () => {
+        const diff = process.hrtime(start);
+        const durationInSeconds = diff[0] + diff[1] / 1e9;
+        const routePath = req.route ? req.route.path : req.path;
+        httpRequestsTotal.inc({ method: req.method, route: routePath, status_code: res.statusCode });
+        httpRequestDuration.observe({ method: req.method, route: routePath, status_code: res.statusCode }, durationInSeconds);
+    });
+    next();
+});
 
 app.use(cors({
     origin: process.env.CORS_ORIGIN || 'http://localhost:8080',
