@@ -6,8 +6,9 @@ services:
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d postgres"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -17,6 +18,16 @@ services:
     volumes:
       - pgdata5434:/var/lib/postgresql/data
       - ./db/init:/docker-entrypoint-initdb.d:ro
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    ports:
+      - "127.0.0.1:6379:6379"
 
   gateway:
     build:
@@ -52,6 +63,7 @@ services:
       PORT: 3001
       JWT_SECRET: ${JWT_SECRET:-familyconnect_secret_key_2026}
       DATABASE_URL: ${AUTH_DATABASE_URL:-postgres://auth_svc:auth_dev_pw@db:5432/auth_db}
+      REPORT_URL: http://report-service:3007
       SEED_DEFAULT_USERS: "${SEED_DEFAULT_USERS:-true}"
       DEFAULT_ADMIN_EMAIL: "${DEFAULT_ADMIN_EMAIL:-admin@familyconnect.test}"
       DEFAULT_ADMIN_PASSWORD: "${DEFAULT_ADMIN_PASSWORD:-FC-Local-Admin-2026!}"
@@ -68,11 +80,16 @@ services:
     environment:
       PORT: 3002
       DATABASE_URL: postgres://genealogy_svc:genealogy_dev_pw@db:5432/genealogy_db
+      REDIS_URL: redis://redis:6379
       AUTH_URL: http://auth-service:3001
       REPORT_URL: http://report-service:3007
     depends_on:
-      - db
-      - report-service
+      db:
+        condition: service_started
+      redis:
+        condition: service_healthy
+      report-service:
+        condition: service_started
 
   community-service:
     build:

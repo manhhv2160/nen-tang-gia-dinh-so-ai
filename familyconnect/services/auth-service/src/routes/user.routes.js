@@ -3,6 +3,9 @@ const router = express.Router();
 const UserController = require('../controllers/UserController');
 const { requireRole, selfOrAdmin } = require('../middleware/requireRole');
 
+// Chỉ SYSTEM_ADMIN được xem danh sách người dùng
+router.get('/', requireRole('SYSTEM_ADMIN'), UserController.getAllUsers);
+
 // Chính chủ hoặc SYSTEM_ADMIN mới được xem chi tiết profile
 router.get('/:id', selfOrAdmin, UserController.getUserById);
 
