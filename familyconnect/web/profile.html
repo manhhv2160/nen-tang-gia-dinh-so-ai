@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FamilyConnect – Hồ sơ cá nhân</title>
+<link rel="stylesheet" href="css/base.css">
+</head>
+<body data-page="profile">
+<div class="app">
+<aside class="sidebar" id="sidebar"></aside>
+<main class="main">
+<div class="page-head"><h1>Hồ sơ cá nhân</h1></div>
+
+<section class="card">
+  <h2>Thông tin tài khoản</h2>
+  <p id="profile-notice" class="page-message" role="status" aria-live="polite"></p>
+  <form id="profile-form" class="form-grid">
+    <div>
+      <label for="p-email">Email đăng nhập</label>
+      <input id="p-email" type="email" disabled>
+    </div>
+    <div>
+      <label for="p-role">Vai trò hiện tại</label>
+      <input id="p-role" type="text" disabled>
+    </div>
+    <div>
+      <label for="p-fullname">Họ và tên</label>
+      <input id="p-fullname" type="text" required placeholder="Nhập họ và tên">
+    </div>
+    <div>
+      <label for="p-created">Ngày tạo tài khoản</label>
+      <input id="p-created" type="text" disabled>
+    </div>
+    <div>
+      <label for="p-cur-pass">Mật khẩu hiện tại (chỉ nhập nếu đổi mật khẩu)</label>
+      <input id="p-cur-pass" type="password" placeholder="••••••••">
+    </div>
+    <div>
+      <label for="p-new-pass">Mật khẩu mới (tối thiểu 6 ký tự)</label>
+      <input id="p-new-pass" type="password" placeholder="••••••••">
+    </div>
+    <div>
+      <button type="submit" class="btn">Lưu thay đổi</button>
+    </div>
+  </form>
+</section>
+</main>
+</div>
+<script type="module" src="src/components/Layout.js"></script>
+<script type="module" src="src/controllers/ProfileController.js"></script>
+</body>
+</html>

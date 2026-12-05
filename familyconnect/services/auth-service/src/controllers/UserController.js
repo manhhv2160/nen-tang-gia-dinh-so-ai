@@ -1,25 +1,12 @@
-// Controller: nhận request, gọi service, trả ApiResponse
 const UserService = require('../services/UserService');
 
-const sendAuditLog = (req, action, entityId) => {
-    const reportUrl = process.env.REPORT_URL || 'http://report-service:3007';
-    void fetch(`${reportUrl}/internal/audit`, {
+const sendAuditLog = (action, details) => {
+    const auditUrl = 'http://localhost:8080/internal/audit';
+    fetch(auditUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-            user_id: req.headers['x-user-id'] || null,
-            action,
-            entity_type: 'USER',
-            entity_id: String(entityId),
-            family_id: null
-        }),
-        signal: AbortSignal.timeout(3000)
-    }).then(async (response) => {
-        if (!response.ok) throw new Error(`report-service trả HTTP ${response.status}`);
-        await response.arrayBuffer();
-    }).catch((error) => {
-        console.error('[auth-service] Không gửi được nhật ký:', error.message);
-    });
+        body: JSON.stringify({ action, ...details, timestamp: new Date() })
+    }).catch(() => {});
 };
 
 const UserController = {
@@ -78,16 +65,22 @@ const UserController = {
         }
     },
 
+    updateProfile: async (req, res) => {
+        try {
+            const updatedUser = await UserService.updateProfile(req.params.id, req.body);
+            sendAuditLog('UPDATE_PROFILE', { userId: req.params.id });
+            res.status(200).json({ success: true, status_code: 200, message: 'Cập nhật hồ sơ cá nhân thành công', data: updatedUser });
+        } catch (error) {
+            res.status(400).json({ success: false, status_code: 400, message: error.message, data: null });
+        }
+    },
+
     updateUserRole: async (req, res) => {
         try {
             const { role } = req.body;
             if (!role) throw new Error('Vui lòng cung cấp vai trò mới');
-            
             const updatedUser = await UserService.updateUserRole(req.params.id, role);
-            
-            // BẮN LOG NGẦM (Không có await)
-            sendAuditLog(req, 'ROLE_CHANGE', req.params.id);
-
+            sendAuditLog('UPDATE_ROLE', { userId: req.params.id, newRole: role });
             res.status(200).json({ success: true, status_code: 200, message: 'Cập nhật vai trò thành công', data: updatedUser });
         } catch (error) {
             res.status(400).json({ success: false, status_code: 400, message: error.message, data: null });
@@ -97,10 +90,7 @@ const UserController = {
     deleteUser: async (req, res) => {
         try {
             await UserService.deleteUser(req.params.id);
-            
-            // BẮN LOG NGẦM (Không có await)
-            sendAuditLog(req, 'DELETE', req.params.id);
-
+            sendAuditLog('DELETE_USER', { userId: req.params.id });
             res.status(200).json({ success: true, status_code: 200, message: 'Xóa người dùng thành công', data: null });
         } catch (error) {
             res.status(500).json({ success: false, status_code: 500, message: error.message, data: null });
@@ -110,7 +100,7 @@ const UserController = {
     getStats: async (req, res) => {
         try {
             const stats = await UserService.getStats();
-            res.status(200).json({ success: true, status_code: 200, message: 'OK', data: stats });
+            res.status(200).json({ success: true, status_code: 200, message: 'Lấy thống kê thành công', data: stats });
         } catch (error) {
             res.status(500).json({ success: false, status_code: 500, message: error.message, data: null });
         }
@@ -118,16 +108,9 @@ const UserController = {
 
     verifyFamilyMember: async (req, res) => {
         try {
-            const verifiedUser = await UserService.verifyUser(req.params.id, 'FAMILY_MEMBER', true);
-            if (!verifiedUser) {
-                return res.status(404).json({
-                    success: false,
-                    status_code: 404,
-                    message: 'Không tìm thấy người dùng',
-                    data: null
-                });
-            }
-            sendAuditLog(req, 'VERIFY', req.params.id);
+            const { id } = req.params;
+            const verifiedUser = await UserService.verifyUser(id, 'FAMILY_MEMBER');
+            sendAuditLog('VERIFY_FAMILY_MEMBER', { userId: id, newRole: 'FAMILY_MEMBER' });
             res.status(200).json({
                 success: true,
                 status_code: 200,

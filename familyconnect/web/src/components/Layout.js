@@ -13,6 +13,7 @@ import { StorageHelper } from '../utils/StorageHelper.js';
     ['feed', 'Bảng tin', 'feed.html', Roles.FAMILY_MEMBER],
     ['events', 'Sự kiện', 'events.html', Roles.FAMILY_MEMBER],
     ['heritage', 'Di sản số', 'heritage.html', Roles.FAMILY_MEMBER],
+    ['profile', 'Hồ sơ cá nhân', 'profile.html'],
     ['admin', 'Quản trị', 'admin.html', Roles.SYSTEM_ADMIN]
   ];
   var storedUser = StorageHelper.getUser();

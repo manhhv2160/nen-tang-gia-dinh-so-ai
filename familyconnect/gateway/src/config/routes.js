@@ -1,12 +1,10 @@
-// Bảng tiền tố đường dẫn -> service (xem docs/api-contract.md) và danh sách route công khai (login, register)
-// Các API không cần kiểm tra đăng nhập (đăng ký, đăng nhập)
-export const PUBLIC_ROUTES = [
+// Bảng tiền tố đường dẫn -> service (xem docs/api-contract.md)
+const PUBLIC_ROUTES = [
     '/api/v1/auth/login',
     '/api/v1/auth/register'
 ];
 
-// Bảng định tuyến (dựa theo docs/api-contract.md)
-export const ROUTES = [
+const ROUTES = [
     { prefix: '/api/v1/auth', target: process.env.AUTH_URL || 'http://localhost:3001' },
     { prefix: '/api/v1/users', target: process.env.AUTH_URL || 'http://localhost:3001' },
     { prefix: '/api/v1/families', target: process.env.GENEALOGY_URL || 'http://localhost:3002' },
@@ -29,7 +27,7 @@ export const ROUTES = [
     { prefix: '/api/v1/reports', target: process.env.REPORT_URL || 'http://localhost:3007' }
 ];
 
-export const HEALTH_ROUTES = [
+const HEALTH_ROUTES = [
     { path: '/health/auth', target: process.env.AUTH_URL || 'http://localhost:3001' },
     { path: '/health/genealogy', target: process.env.GENEALOGY_URL || 'http://localhost:3002' },
     { path: '/health/community', target: process.env.COMMUNITY_URL || 'http://localhost:3003' },
@@ -38,3 +36,5 @@ export const HEALTH_ROUTES = [
     { path: '/health/ai', target: process.env.AI_URL || 'http://localhost:3006' },
     { path: '/health/report', target: process.env.REPORT_URL || 'http://localhost:3007' }
 ];
+
+module.exports = { PUBLIC_ROUTES, ROUTES, HEALTH_ROUTES };

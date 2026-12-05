@@ -13,17 +13,10 @@
 <div class="page-head"><h1>Quản trị hệ thống</h1></div>
 
 <section class="card"><h2>Quản lý người dùng</h2>
+  <p id="users-notice" class="page-message" role="status" aria-live="polite">Đang tải danh sách người dùng...</p>
   <div class="table-wrap"><table>
-    <thead><tr><th>Mã người dùng</th><th>Họ tên</th><th>Email</th><th>Vai trò</th><th></th></tr></thead>
-    <tbody>
-      <tr><td>1</td><td>Quản trị hệ thống</td><td>admin@familyconnect.local</td><td data-enum-label="Roles" data-value="SYSTEM_ADMIN">Quản trị hệ thống</td><td></td></tr>
-      <tr><td>2</td><td>Nguyễn Văn Bình</td><td>binh@example.com</td>
-        <td><select aria-label="Vai trò" data-enum="Roles" data-enum-exclude="SYSTEM_ADMIN" data-enum-selected="FAMILY_ADMIN"></select></td>
-        <td><button type="button" class="btn small">Lưu</button></td></tr>
-      <tr><td>3</td><td>Nguyễn Thu Hà</td><td>ha@example.com</td>
-        <td><select aria-label="Vai trò" data-enum="Roles" data-enum-exclude="SYSTEM_ADMIN" data-enum-selected="GUEST"></select></td>
-        <td><button type="button" class="btn small">Lưu</button></td></tr>
-    </tbody>
+    <thead><tr><th>Mã người dùng</th><th>Họ tên</th><th>Email</th><th>Vai trò</th><th>Thao tác</th></tr></thead>
+    <tbody id="users-body"></tbody>
   </table></div>
 </section>
 
@@ -36,8 +29,8 @@
 </section>
 
 <section class="grid">
-  <div class="card"><h2>Chờ xác minh thành viên</h2>
-    <ul class="list"><li>Nguyễn Thu Hà <span class="row"><button type="button" class="btn small">Duyệt</button><button type="button" class="btn danger small">Từ chối</button></span></li></ul>
+  <div class="card"><h2>Chờ xác minh thành viên (Tài khoản Khách)</h2>
+    <ul class="list" id="pending-users-list"><li class="muted">Đang tải...</li></ul>
   </div>
   <div class="card"><h2>Kiểm duyệt nội dung</h2>
     <ul class="list"><li>Bình luận bị báo cáo #14 <span class="row"><button type="button" class="btn secondary small">Xem</button><button type="button" class="btn danger small">Xóa</button></span></li></ul>
@@ -70,6 +63,7 @@
 </div>
 <script type="module" src="src/components/Layout.js"></script>
 <script type="module" src="src/components/EnumBinder.js"></script>
+<script type="module" src="src/controllers/AdminUsersController.js"></script>
 <script type="module" src="src/controllers/AdminFamiliesController.js"></script>
 </body>
 </html>
