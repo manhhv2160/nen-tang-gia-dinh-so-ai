@@ -1,76 +1,127 @@
+// Trang tổng quan: lấy số liệu thật từ report-service qua gateway
+import { AuthGuard } from '../components/AuthGuard.js';
+import { EnumBinder } from '../components/EnumBinder.js';
 import { ApiClient } from '../services/ApiClient.js';
-import { AuthService } from '../services/AuthService.js';
+import { Labels } from '../constants/Enums.js';
+import { errorText } from '../utils/ErrorText.js';
 
-const api = new ApiClient();
-const authService = new AuthService();
-
-function setStat(id, value) {
-  const el = document.getElementById(id);
-  if (el) el.textContent = value ?? 0;
+class DashboardService extends ApiClient {
+  families() { return this.get('/families'); }
+  stats(familyId) { return this.get('/dashboard/stats', { query: { family_id: familyId } }); }
+  activity(familyId, limit = 10) { return this.get('/dashboard/activity', { query: { family_id: familyId, limit } }); }
+  async lookupNames(ids) {
+    const unique = [...new Set(ids.filter(Boolean))].slice(0, 50);
+    if (!unique.length) return new Map();
+    const list = await this.get('/user-lookup', { query: { ids: unique.join(',') } });
+    return new Map(list.map((u) => [String(u.user_id), u.full_name]));
+  }
 }
 
-async function loadDashboard() {
-  try {
-    const userStats = await authService.getUserStats();
-    setStat('stat-users', userStats?.total_users ?? 0);
-  } catch {
-    setStat('stat-users', '—');
-  }
+const $ = (id) => document.getElementById(id);
+const pad = (x) => String(x).padStart(2, '0');
+const fmt = (iso) => {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? String(iso)
+    : `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+const ACTIVITY_TEXT = {
+  POST_CREATED: 'Đăng bài mới',
+  COMMENT_CREATED: 'Bình luận bài đăng',
+  EVENT_CREATED: 'Tạo sự kiện',
+  RSVP_UPDATED: 'Phản hồi sự kiện',
+  HERITAGE_ADDED: 'Thêm tài liệu di sản',
+};
+const num = (v) => (typeof v === 'number' ? String(v) : '—');
 
-  const [membersRes, postsRes, eventsRes, heritageRes] = await Promise.allSettled([
-    api.get('/members'),
-    api.get('/community/posts'),
-    api.get('/events'),
-    api.get('/heritage')
-  ]);
+export class DashboardController {
+  constructor() { this.api = new DashboardService(); }
 
-  if (membersRes.status === 'fulfilled' && Array.isArray(membersRes.value)) {
-    const members = membersRes.value;
-    setStat('stat-members', members.length);
-    const maxGen = members.reduce((max, m) => Math.max(max, Number(m.generation || 1)), 0);
-    setStat('stat-generations', maxGen);
-
-    const total = members.length || 1;
-    const male = members.filter((m) => m.gender === 'MALE').length;
-    const female = members.filter((m) => m.gender === 'FEMALE').length;
-    const other = members.length - male - female;
-
-    const pMale = Math.round((male / total) * 100);
-    const pFemale = Math.round((female / total) * 100);
-    const pOther = members.length ? Math.max(0, 100 - pMale - pFemale) : 0;
-
-    setStat('gender-male-pct', `${pMale}%`);
-    setStat('gender-female-pct', `${pFemale}%`);
-    setStat('gender-other-pct', `${pOther}%`);
-    const barM = document.getElementById('bar-male');
-    const barF = document.getElementById('bar-female');
-    const barO = document.getElementById('bar-other');
-    if (barM) barM.style.width = `${pMale}%`;
-    if (barF) barF.style.width = `${pFemale}%`;
-    if (barO) barO.style.width = `${pOther}%`;
-  }
-
-  if (postsRes.status === 'fulfilled' && Array.isArray(postsRes.value)) {
-    setStat('stat-posts', postsRes.value.length);
-  }
-
-  if (eventsRes.status === 'fulfilled' && Array.isArray(eventsRes.value)) {
-    setStat('stat-events', eventsRes.value.length);
-    const listEl = document.getElementById('upcoming-events-list');
-    if (listEl && eventsRes.value.length) {
-      listEl.replaceChildren();
-      for (const ev of eventsRes.value.slice(0, 4)) {
-        const li = document.createElement('li');
-        const dateStr = ev.event_date ? new Date(ev.event_date).toLocaleDateString('vi-VN') : '';
-        li.innerHTML = `${ev.title || ev.event_name || 'Sự kiện'} <span class="muted">· ${dateStr}</span>`;
-        listEl.append(li);
-      }
+  async init() {
+    const user = AuthGuard.require();
+    if (!user) return;
+    this.user = user;
+    try {
+      const familyId = await this.#pickFamily();
+      await Promise.allSettled([this.#loadStats(familyId), this.#loadActivity(familyId)]);
+    } catch (err) {
+      this.#notice(errorText(err));
     }
   }
 
-  if (heritageRes.status === 'fulfilled' && Array.isArray(heritageRes.value)) {
-    setStat('stat-heritage', heritageRes.value.length);
+  #notice(message) {
+    const box = $('dash-notice');
+    if (!box) return;
+    box.textContent = message ?? '';
+    box.hidden = !message;
   }
-}
 
-loadDashboard();
+  /** SYSTEM_ADMIN: bỏ trống để thống kê toàn hệ thống; người khác lấy dòng họ đầu tiên của mình. */
+  async #pickFamily() {
+    if (this.user.isSystemAdmin()) return undefined;
+    const families = await this.api.families();
+    if (!families.length) throw new Error('Tài khoản chưa thuộc dòng họ nào nên chưa có số liệu.');
+    return families[0].family_id;
+  }
+
+  async #loadStats(familyId) {
+    try {
+      const s = await this.api.stats(familyId);
+      if (s.partial) {
+        this.#notice(`Một số số liệu chưa có (service lỗi: ${(s.unavailable_services || []).join(', ')}).`);
+      }
+      const g = s.genealogy;
+      $('stat-users').textContent = num(s.users?.users_count);
+      $('stat-members').textContent = num(g?.members_count);
+      $('stat-generations').textContent = g ? String(Object.keys(g.members_by_generation || {}).length) : '—';
+      $('stat-posts').textContent = num(s.community?.posts_count);
+      $('stat-events').textContent = num(s.events?.events_count);
+      $('stat-heritage').textContent = num(s.heritage?.heritage_count);
+      this.#renderGender(g);
+    } catch (err) {
+      this.#notice(errorText(err));
+    }
+  }
+
+  #renderGender(g) {
+    const by = g?.members_by_gender || {};
+    const total = Object.values(by).reduce((a, b) => a + b, 0);
+    for (const key of ['MALE', 'FEMALE', 'OTHER']) {
+      const pct = total ? Math.round(((by[key] || 0) / total) * 100) : 0;
+      $(`gender-${key}-text`).textContent = `${Labels.Gender[key]} · ${pct}%`;
+      $(`gender-${key}-bar`).style.width = `${pct}%`;
+    }
+  }
+
+  async #loadActivity(familyId) {
+    const body = $('activity-body');
+    try {
+      if (!familyId) {
+        body.replaceChildren(this.#row('', 'Chọn dòng họ để xem hoạt động gần đây', ''));
+        return;
+      }
+      const list = await this.api.activity(familyId, 10);
+      let names = new Map();
+      try { names = await this.api.lookupNames(list.map((a) => a.user_id)); } catch { /* chỉ mất tên */ }
+      body.replaceChildren();
+      if (!list.length) return body.append(this.#row('', 'Chưa có hoạt động nào', ''));
+      for (const a of list) {
+        const who = names.get(String(a.user_id)) || (a.user_id ? `#${a.user_id}` : 'Hệ thống');
+        body.append(this.#row(fmt(a.created_at), who, ACTIVITY_TEXT[a.activity_type] ?? a.activity_type));
+      }
+      EnumBinder.bindAll(body);
+    } catch (err) {
+      body.replaceChildren(this.#row('', 'Không tải được hoạt động gần đây', ''));
+      this.#notice(errorText(err));
+    }
+  }
+
+  #row(...cells) {
+    const tr = document.createElement('tr');
+    for (const c of cells) {
+      const td = document.createElement('td');
+      td.textContent = c ?? '';
+      tr.append(td);
+    }
+    return tr;
+  }
+    }
