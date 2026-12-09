@@ -2,7 +2,7 @@ import { AuthGuard } from '../components/AuthGuard.js';
 import { GenealogyService } from '../services/GenealogyService.js';
 import { EventService } from '../services/EventService.js';
 
-const user = AuthGuard.require('FAMILY_MEMBER');
+const user = AuthGuard.require();
 const eventService = new EventService();
 const genealogyService = new GenealogyService();
 const list = document.getElementById('upcoming-events');
@@ -126,8 +126,10 @@ async function loadReminders() {
     }
 }
 
-if (user && list) {
+if (user && list && user.hasRole('FAMILY_MEMBER')) {
     loadReminders();
     setInterval(renderReminders, 60000);
     setInterval(loadReminders, 300000);
+} else if (user && list) {
+    list.textContent = 'Nhắc nhở sự kiện chỉ dành cho thành viên dòng họ.';
 }
