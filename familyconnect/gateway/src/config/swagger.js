@@ -53,19 +53,34 @@ const paths = {
     '/api/v1/users': {
         get: op('Users', 'Danh sách người dùng (Quản trị hệ thống)', {
             errors: ['401', '403'],
-            params: [q('role', 'Lọc theo vai trò'), q('q', 'Email hoặc họ tên chứa'), sort('created_at, full_name')]
+            params: [q('role', 'Lọc theo vai trò'), q('q', 'Email hoặc họ tên chứa'), paging[0], paging[1], sort('created_at, full_name')]
         })
+    },
+    '/api/v1/users/stats': {
+        get: op('Users', 'Thống kê tài khoản', { errors: ['401'] })
     },
     '/api/v1/users/{id}': {
         get: op('Users', 'Chi tiết người dùng', { params: [idParam], errors: ['403', '404'] }),
-        patch: op('Users', 'Sửa hồ sơ; đổi role chỉ Quản trị hệ thống', {
+        put: op('Users', 'Cập nhật hồ sơ người dùng', {
             params: [idParam], errors: ['400', '403', '404'],
-            body: body({ full_name: str('Nguyễn Văn A'), phone: str('0901234567'), role: str('FAMILY_MEMBER') })
+            body: body({ full_name: str('Nguyễn Văn A'), current_password: str('old-password'), new_password: str('new-password') })
         }),
         delete: op('Users', 'Xóa người dùng (Quản trị hệ thống)', { params: [idParam], errors: ['403', '404', '409'] })
     },
+    '/api/v1/users/{id}/role': {
+        put: op('Users', 'Đổi vai trò (Quản trị hệ thống)', {
+            params: [idParam], errors: ['400', '403', '404'],
+            body: body({ role: str('FAMILY_MEMBER') }, ['role'])
+        })
+    },
+    '/api/v1/users/{id}/verify': {
+        put: op('Users', 'Duyệt tài khoản thành thành viên', { params: [idParam], errors: ['400', '403', '404'] })
+    },
     '/api/v1/user-lookup': {
-        get: op('Users', 'Tra họ tên theo danh sách id', { params: [q('ids', 'Các id cách nhau dấu phẩy, tối đa 50', true)], errors: ['400', '401'] })
+        get: op('Users', 'Tra họ tên theo danh sách id (tối đa 50)', {
+            params: [q('ids', 'Các id cách nhau dấu phẩy, tối đa 50', true)],
+            errors: ['400', '401', '403']
+        })
     },
 
     // ---------- Genealogy (genealogy-service) ----------

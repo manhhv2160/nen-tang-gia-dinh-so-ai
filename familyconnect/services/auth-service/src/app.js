@@ -1,8 +1,10 @@
 const express = require('express');
 const cors = require('cors');
+const registerMetricsRoute = require('../../../shared/src/metricsRoute.cjs');
 
 const app = express();
 
+registerMetricsRoute(app, 'auth-service');
 app.use(cors());
 app.use(express.json());
 
@@ -21,11 +23,13 @@ app.get('/health', (req, res) => res.status(200).json({
 // 1. Khai báo route
 const authRoutes = require('./routes/auth.routes');
 const userRoutes = require('./routes/user.routes');
+const userLookupRoutes = require('./routes/user-lookup.routes');
 const internalRoutes = require('./routes/internal.routes');
 
 // 2. Sử dụng route
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
+app.use('/api/user-lookup', userLookupRoutes);
 app.use('/internal', internalRoutes);
 
 // Middleware xử lý lỗi

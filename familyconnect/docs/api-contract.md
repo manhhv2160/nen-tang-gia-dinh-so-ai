@@ -140,11 +140,14 @@ Tên người dùng không nằm trong các đối tượng trên. Frontend gom 
 | `POST /auth/register` | Công khai | Body: `email`*, `password`* (từ 8 ký tự), `full_name`*, `phone`. Vai trò mặc định là GUEST | 201 `{ user, access_token, token_type, expires_in }` | 400, 409 (email đã tồn tại) |
 | `POST /auth/login` | Công khai | Body: `email`*, `password`* | 200, cùng dạng như trên | 400, 401 `INVALID_CREDENTIALS`, 429 |
 | `GET /auth/me` | Đăng nhập | Không | 200 `User` | 401 |
-| `GET /users` | Quản trị hệ thống | Lọc `role`, `q` (email hoặc họ tên chứa). Sort `created_at`, `full_name` | 200 `User[]` | 401, 403 |
+| `GET /users` | Quản trị hệ thống | Lọc `role`, `q` (email hoặc họ tên chứa), `limit`, `offset`, `sort` | 200 `User[]` | 401, 403 |
+| `GET /users/stats` | Đăng nhập | Không | 200 `{ total_users, active_users, pending_guests }` | 401 |
 | `GET /users/:id` | Chính người đó hoặc quản trị hệ thống | Không | 200 `User` | 403, 404 |
-| `PATCH /users/:id` | Chính người đó (`full_name`, `phone`); `role` chỉ quản trị hệ thống | Body: `full_name`, `phone`, `role` | 200 `User` | 400, 403, 404 |
+| `PUT /users/:id` | Chính người đó hoặc quản trị hệ thống | Body: `full_name`, `current_password`, `new_password` | 200 `User` | 400, 403, 404 |
+| `PUT /users/:id/role` | Quản trị hệ thống | Body: `role`* | 200 `User` | 400, 403 |
+| `PUT /users/:id/verify` | Quản trị hệ thống hoặc quản trị dòng họ | Không | 200 `User` | 400, 403 |
 | `DELETE /users/:id` | Quản trị hệ thống | Không | 200 null | 403, 404, 409 (không tự xóa chính mình) |
-| `GET /user-lookup` | Đăng nhập | `ids`* (các id cách nhau bằng dấu phẩy, tối đa 50) | 200 danh sách `{ user_id, full_name }`; id không tồn tại bị bỏ qua | 400, 401 |
+| `GET /user-lookup` | Quản trị hệ thống | `ids`* (các id cách nhau bằng dấu phẩy, tối đa 50) | 200 danh sách `{ user_id, full_name }`; id không tồn tại bị bỏ qua | 400, 401, 403 |
 
 Đổi vai trò hoặc xóa người dùng đều gửi sự kiện nhật ký (`ROLE_CHANGE`, `DELETE`). Đăng nhập thành công gửi `LOGIN`, đăng nhập sai gửi `LOGIN_FAILED`.
 
@@ -303,9 +306,16 @@ Cây gia phả (`GET /tree?family_id=1`). Mỗi nút gồm `member_id`, `full_na
 | `/ai` | ai |
 | `/dashboard`, `/reports`, `/audit-logs` | report |
 
-Route công khai không cần token: `POST /auth/register`, `POST /auth/login`, `GET /health`. Mọi đường dẫn bắt đầu bằng `/internal` bị gateway trả 404.
+Route công khai không cần token: `POST /auth/register`, `POST /auth/login`, `GET /health`, `GET /metrics`. Mọi đường dẫn bắt đầu bằng `/internal` bị gateway trả 404.
 
-## 9. Chưa nằm trong phạm vi
+## 9. Tài liệu API và giám sát
+
+- Swagger UI: `http://localhost:8080/docs/`.
+- Prometheus: `http://localhost:9090`; scrape gateway và mọi service qua `/metrics`.
+- Grafana: `http://localhost:3008`; datasource Prometheus và dashboard FamilyConnect được provision tự động. Mật khẩu mặc định môi trường local là `admin`; thay bằng biến `GRAFANA_ADMIN_PASSWORD` khi triển khai.
+- Các endpoint `/metrics` không yêu cầu JWT và chỉ nên truy cập trong mạng nội bộ khi triển khai thật.
+
+## 10. Chưa nằm trong phạm vi
 
 - Quên mật khẩu, xác minh email, đổi mật khẩu: giao diện có liên kết "Quên mật khẩu?" nhưng chưa có endpoint.
 - Thư viện ảnh của sự kiện: `event` chưa có trường ảnh; đề xuất dùng `heritage` loại PHOTO.

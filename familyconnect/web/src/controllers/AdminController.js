@@ -11,14 +11,8 @@ class AdminService extends ApiClient {
     return this.get('/users', { query: { q, role } });
   }
 
-  /** Theo hợp đồng là PATCH /users/:id; auth-service hiện mới có PUT /users/:id/role nên thử tiếp khi gặp 404. */
-  async changeRole(userId, role) {
-    try {
-      return await this.patch(`/users/${userId}`, { role });
-    } catch (err) {
-      if (err.statusCode !== 404) throw err;
-      return this.request('PUT', `/users/${userId}/role`, { body: { role } });
-    }
+  changeRole(userId, role) {
+    return this.request('PUT', `/users/${userId}/role`, { body: { role } });
   }
 
   /** Lấy họ tên theo danh sách user_id (tối đa 50), trả Map id -> họ tên. */

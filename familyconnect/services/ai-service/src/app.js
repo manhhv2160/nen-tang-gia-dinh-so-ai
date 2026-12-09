@@ -1,9 +1,11 @@
 import express from 'express';
 import { registerHealthRoute } from '../../../shared/src/healthRoute.js';
+import registerMetricsRoute from '../../../shared/src/metricsRoute.cjs';
 import { ApiResponse } from '../../../shared/src/ApiResponse.js';
 import aiRoutes from './routes/ai.routes.js';
 
 const app = express();
+registerMetricsRoute(app, 'ai-service');
 app.use(express.json());
 
 registerHealthRoute(app, 'ai-service');

@@ -1,5 +1,6 @@
 import express from 'express';
 import { registerHealthRoute } from '../../../shared/src/healthRoute.js';
+import registerMetricsRoute from '../../../shared/src/metricsRoute.cjs';
 import { userContext } from '../../../shared/src/userContext.js';
 import { missing,errorHandler } from './utils.js';
 import routes from './routes/heritage.routes.js';
@@ -8,6 +9,7 @@ import { filePath } from './services/FileStorageService.js';
 import { AppError } from '../../../shared/src/AppError.js';
 
 const app=express();
+registerMetricsRoute(app,'heritage-service');
 app.use(express.json({limit:'1mb'}));
 app.use(userContext);
 registerHealthRoute(app,'heritage-service');

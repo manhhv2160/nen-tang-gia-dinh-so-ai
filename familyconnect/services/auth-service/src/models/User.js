@@ -29,19 +29,48 @@ class User {
         return rows[0];
     }
 
+    static async findNamesByIds(userIds) {
+        const query = `
+            SELECT user_id, full_name
+            FROM users
+            WHERE user_id = ANY($1::BIGINT[])
+            ORDER BY user_id;
+        `;
+        const { rows } = await pool.query(query, [userIds]);
+        return rows;
+    }
+
     static async findByIdWithPassword(userId) {
         const query = 'SELECT * FROM users WHERE user_id = $1;';
         const { rows } = await pool.query(query, [userId]);
         return rows[0];
     }
 
-    static async findAll() {
-        const query = `
-            SELECT user_id, email, full_name, role, created_at, updated_at
-            FROM users ORDER BY user_id ASC;
-        `;
-        const { rows } = await pool.query(query);
-        return rows[0];
+    static async findAll({ q, role, limit, offset, sort }) {
+        const conditions = [];
+        const values = [];
+        if (role) {
+            values.push(role);
+            conditions.push(`role = $${values.length}`);
+        }
+        if (q) {
+            values.push(`%${q}%`);
+            conditions.push(`(email ILIKE $${values.length} OR full_name ILIKE $${values.length})`);
+        }
+
+        const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+        const direction = sort.startsWith('-') ? 'DESC' : 'ASC';
+        const column = sort.replace(/^-/, '');
+        const totalResult = await pool.query(`SELECT COUNT(*)::int AS total FROM users ${where}`, values);
+        const rowsResult = await pool.query(
+            `SELECT user_id, email, full_name, role, created_at, updated_at
+             FROM users
+             ${where}
+             ORDER BY ${column} ${direction}, user_id ASC
+             LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
+            [...values, limit, offset]
+        );
+        return { users: rowsResult.rows, total: totalResult.rows[0].total };
     }
 
     static async updateProfile(userId, fullName) {

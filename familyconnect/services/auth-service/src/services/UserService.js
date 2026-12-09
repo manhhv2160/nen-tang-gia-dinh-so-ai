@@ -19,14 +19,18 @@ function verifyPassword(password, storedHash) {
 }
 
 const UserService = {
-    getAllUsers: async () => {
-        return await User.findAll();
+    getAllUsers: async (options) => {
+        return await User.findAll(options);
     },
 
     getStats: async () => await User.getStats(),
 
     getUserById: async (userId) => {
         return await User.findById(userId);
+    },
+
+    getUserNamesByIds: async (userIds) => {
+        return await User.findNamesByIds(userIds);
     },
 
     updateProfile: async (userId, { full_name, current_password, new_password }) => {

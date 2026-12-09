@@ -7,6 +7,7 @@ const PUBLIC_ROUTES = [
 const ROUTES = [
     { prefix: '/api/v1/auth', target: process.env.AUTH_URL || 'http://localhost:3001' },
     { prefix: '/api/v1/users', target: process.env.AUTH_URL || 'http://localhost:3001' },
+    { prefix: '/api/v1/user-lookup', target: process.env.AUTH_URL || 'http://localhost:3001' },
     { prefix: '/api/v1/families', target: process.env.GENEALOGY_URL || 'http://localhost:3002' },
     { prefix: '/api/v1/branches', target: process.env.GENEALOGY_URL || 'http://localhost:3002' },
     { prefix: '/api/v1/members', target: process.env.GENEALOGY_URL || 'http://localhost:3002' },

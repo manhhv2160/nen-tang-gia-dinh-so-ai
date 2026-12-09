@@ -10,6 +10,43 @@ const sendAuditLog = (action, details) => {
 };
 
 const UserController = {
+    lookupNames: async (req, res) => {
+        const rawIds = typeof req.query.ids === 'string'
+            ? req.query.ids.split(',').map((id) => id.trim()).filter(Boolean)
+            : [];
+        const userIds = [...new Set(rawIds)];
+        if (
+            userIds.length === 0 ||
+            userIds.length > 50 ||
+            userIds.some((id) => !/^\d+$/.test(id))
+        ) {
+            return res.status(400).json({
+                success: false,
+                status_code: 400,
+                message: 'ids phải chứa từ 1 đến 50 số nguyên dương, phân cách bằng dấu phẩy',
+                data: null
+            });
+        }
+
+        try {
+            const users = await UserService.getUserNamesByIds(userIds);
+            return res.status(200).json({
+                success: true,
+                status_code: 200,
+                message: 'OK',
+                data: users
+            });
+        } catch (error) {
+            console.error('[User lookup error]', error);
+            return res.status(500).json({
+                success: false,
+                status_code: 500,
+                message: 'Không thể tra cứu người dùng',
+                data: null
+            });
+        }
+    },
+
     getAllUsers: async (req, res) => {
         try {
             const limit = Number(req.query.limit ?? 50);

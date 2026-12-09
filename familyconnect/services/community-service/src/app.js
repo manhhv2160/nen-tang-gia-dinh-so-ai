@@ -3,6 +3,7 @@ import { ApiResponse } from '../../../shared/src/ApiResponse.js';
 import { AppError } from '../../../shared/src/AppError.js';
 import { userContext } from '../../../shared/src/userContext.js';
 import { registerHealthRoute } from '../../../shared/src/healthRoute.js';
+import registerMetricsRoute from '../../../shared/src/metricsRoute.cjs';
 import postRoutes from './routes/post.routes.js';
 import commentRoutes from './routes/comment.routes.js';
 import reactionRoutes from './routes/reaction.routes.js';
@@ -10,6 +11,7 @@ import internalRoutes from './routes/internal.routes.js';
 
 const app = express();
 
+registerMetricsRoute(app, 'community-service');
 app.use(express.json({ limit: '1mb' }));
 app.use(userContext);
 registerHealthRoute(app, 'community-service');

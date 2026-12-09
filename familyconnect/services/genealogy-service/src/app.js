@@ -3,6 +3,7 @@ import { AppError } from '../../../shared/src/AppError.js';
 import { ApiResponse } from '../../../shared/src/ApiResponse.js';
 import { userContext } from '../../../shared/src/userContext.js';
 import { registerHealthRoute } from '../../../shared/src/healthRoute.js';
+import registerMetricsRoute from '../../../shared/src/metricsRoute.cjs';
 import { cacheMiddleware } from './cache/redisCache.js';
 import { conflict, notFound } from './utils/errors.js';
 import branchRoutes from './routes/branch.routes.js';
@@ -15,6 +16,7 @@ import treeRoutes from './routes/tree.routes.js';
 
 const app = express();
 
+registerMetricsRoute(app, 'genealogy-service');
 app.use(express.json({ limit: '1mb' }));
 app.use(userContext);
 registerHealthRoute(app, 'genealogy-service');
