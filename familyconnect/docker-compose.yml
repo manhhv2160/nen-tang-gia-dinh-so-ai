@@ -158,12 +158,12 @@ services:
     depends_on:
       - gateway
 
-  prometheus:
+   prometheus:
     image: prom/prometheus:latest
     volumes:
       - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
     ports:
-      - "9090:9090"
+      - "127.0.0.1:9090:9090"
     depends_on:
       - gateway
 
@@ -175,11 +175,10 @@ services:
     volumes:
       - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
     ports:
-      - "3008:3000"
+      - "127.0.0.1:3008:3000"
     depends_on:
       - prometheus
 
 volumes:
-  pgdata:
   pgdata5434:
     name: familyconnect_pgdata_5434
