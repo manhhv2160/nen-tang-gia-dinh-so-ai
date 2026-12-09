@@ -21,8 +21,10 @@ export async function getStats(query = {}) {
     return StatsRepository.getStats(familyId);
 }
 
-/** GET /internal/activity?family_id=&limit= — family_id bắt buộc (report luôn truyền). */
+/** GET /internal/activity?family_id=&limit= — family_id bỏ trống để lấy toàn hệ thống. */
 export async function getActivity(query = {}) {
-    const familyId = parseId(query.family_id, 'family_id');
+    const familyId = query.family_id === undefined || query.family_id === ''
+        ? null
+        : parseId(query.family_id, 'family_id');
     return StatsRepository.listActivity(familyId, parseLimit(query.limit));
 }

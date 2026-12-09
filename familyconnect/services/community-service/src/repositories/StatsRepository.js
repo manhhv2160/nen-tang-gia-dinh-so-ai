@@ -31,6 +31,10 @@ export async function getStats(familyId = null) {
 
 /** Hoạt động cộng đồng gần đây: bài đăng và bình luận, mới nhất trước. */
 export async function listActivity(familyId, limit) {
+    const postFilter = familyId ? 'WHERE family_id = $1' : '';
+    const commentFilter = familyId ? 'WHERE p.family_id = $1' : '';
+    const limitParameter = familyId ? 2 : 1;
+    const values = familyId ? [familyId, limit] : [limit];
     const result = await pool.query(
         `SELECT *
          FROM (
@@ -40,7 +44,7 @@ export async function listActivity(familyId, limit) {
                     family_id,
                     created_at
              FROM post
-             WHERE family_id = $1
+             ${postFilter}
              UNION ALL
              SELECT 'COMMENT_CREATED'::text,
                     c.user_id,
@@ -49,11 +53,11 @@ export async function listActivity(familyId, limit) {
                     c.created_at
              FROM comment c
              JOIN post p ON p.post_id = c.post_id
-             WHERE p.family_id = $1
+             ${commentFilter}
          ) activity
          ORDER BY created_at DESC, entity_id DESC
-         LIMIT $2`,
-        [familyId, limit],
+         LIMIT $${limitParameter}`,
+        values,
     );
     return result.rows;
 }

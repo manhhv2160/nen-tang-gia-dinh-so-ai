@@ -14,7 +14,9 @@ export const DashboardController = {
   // GET /dashboard/activity?family_id=&limit=
   async activity(req, res) {
     const familyId = await resolveFamily(req);
-    if (!familyId) throw AppError.validation({ family_id: 'required' });
+    if (!familyId && req.user.role !== 'SYSTEM_ADMIN') {
+      throw AppError.validation({ family_id: 'required' });
+    }
     const limit = Math.min(Math.max(Number(req.query.limit) || 20, 1), 50);
     const list = await StatsAggregator.activity({ familyId, limit, user: req.user });
     if (list === null) throw new AppError(503, ErrorCodes.SERVICE_UNAVAILABLE, 'Activity services are unavailable');

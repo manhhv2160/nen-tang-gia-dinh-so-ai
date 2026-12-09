@@ -77,9 +77,9 @@ const paths = {
         put: op('Users', 'Duyệt tài khoản thành thành viên', { params: [idParam], errors: ['400', '403', '404'] })
     },
     '/api/v1/user-lookup': {
-        get: op('Users', 'Tra họ tên theo danh sách id (tối đa 50)', {
+        get: op('Users', 'Tra họ tên theo danh sách id (tối đa 50, cần đăng nhập)', {
             params: [q('ids', 'Các id cách nhau dấu phẩy, tối đa 50', true)],
-            errors: ['400', '401', '403']
+            errors: ['400', '401']
         })
     },
 
@@ -250,7 +250,7 @@ const paths = {
         get: op('Report', 'Thống kê tổng hợp', { params: [q('family_id', 'SYSTEM_ADMIN bỏ trống để lấy toàn hệ thống')], errors: ['400', '403'] })
     },
     '/api/v1/dashboard/activity': {
-        get: op('Report', 'Hoạt động gần đây', { params: [q('family_id', 'Bắt buộc', true), q('limit', 'Mặc định 20, tối đa 50', false, 'integer')], errors: ['400', '403'] })
+        get: op('Report', 'Hoạt động gần đây', { params: [q('family_id', 'Bỏ trống để lấy toàn hệ thống nếu là SYSTEM_ADMIN'), q('limit', 'Mặc định 20, tối đa 50', false, 'integer')], errors: ['400', '403'] })
     },
     '/api/v1/reports/family-summary': {
         get: op('Report', 'Báo cáo tổng hợp dòng họ (Quản trị dòng họ)', { params: [q('family_id', 'Bắt buộc', true)], errors: ['400', '403'] })
