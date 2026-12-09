@@ -1,0 +1,40 @@
+{
+  "uid": "familyconnect-overview",
+  "title": "FamilyConnect - Tổng quan hệ thống",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "time": { "from": "now-30m", "to": "now" },
+  "panels": [
+    {
+      "id": 1, "type": "stat", "title": "Service đang chạy (1 = UP, 0 = DOWN)",
+      "datasource": "Prometheus", "gridPos": { "h": 7, "w": 24, "x": 0, "y": 0 },
+      "targets": [{ "expr": "up", "legendFormat": "{{job}}", "refId": "A" }]
+    },
+    {
+      "id": 2, "type": "timeseries", "title": "Gateway: số request/giây theo mã trạng thái",
+      "datasource": "Prometheus", "gridPos": { "h": 8, "w": 12, "x": 0, "y": 7 },
+      "targets": [{ "expr": "sum by (status_code) (rate(gateway_http_requests_total[1m]))", "legendFormat": "{{status_code}}", "refId": "A" }]
+    },
+    {
+      "id": 3, "type": "timeseries", "title": "Gateway: độ trễ p95 (giây)",
+      "datasource": "Prometheus", "gridPos": { "h": 8, "w": 12, "x": 12, "y": 7 },
+      "targets": [{ "expr": "histogram_quantile(0.95, sum by (le) (rate(gateway_http_request_duration_seconds_bucket[5m])))", "legendFormat": "p95", "refId": "A" }]
+    },
+    {
+      "id": 4, "type": "timeseries", "title": "Từng service: số request/giây",
+      "datasource": "Prometheus", "gridPos": { "h": 8, "w": 12, "x": 0, "y": 15 },
+      "targets": [{ "expr": "sum by (job) (rate(http_requests_total[1m]))", "legendFormat": "{{job}}", "refId": "A" }]
+    },
+    {
+      "id": 5, "type": "timeseries", "title": "Từng service: độ trễ p95 (giây)",
+      "datasource": "Prometheus", "gridPos": { "h": 8, "w": 12, "x": 12, "y": 15 },
+      "targets": [{ "expr": "histogram_quantile(0.95, sum by (le, job) (rate(http_request_duration_seconds_bucket[5m])))", "legendFormat": "{{job}}", "refId": "A" }]
+    },
+    {
+      "id": 6, "type": "timeseries", "title": "Từng service: lỗi 5xx/giây",
+      "datasource": "Prometheus", "gridPos": { "h": 8, "w": 24, "x": 0, "y": 23 },
+      "targets": [{ "expr": "sum by (job) (rate(http_requests_total{status_code=~\"5..\"}[1m]))", "legendFormat": "{{job}}", "refId": "A" }]
+    }
+  ]
+}
