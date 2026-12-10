@@ -22,6 +22,9 @@ const labels = {
 
 let editing = null;
 let activeParticipantsEvent = null;
+let activeAlbumEvent = null;
+let albumVersion = 0;
+let albumUrls = [];
 
 function el(tag, text, cls) {
     const node = document.createElement(tag);
@@ -39,10 +42,10 @@ function button(text, fn) {
 
 async function run(fn) {
     try {
-        $('notice').textContent = '';
+        if ($('notice')) $('notice').textContent = '';
         await fn();
     } catch (e) {
-        $('notice').textContent = e.message;
+        if ($('notice')) $('notice').textContent = e.message;
     }
 }
 
@@ -57,7 +60,7 @@ function reset() {
     for (const input of document.querySelectorAll('#record-form input, #record-form textarea')) {
         input.value = '';
     }
-    $('save-record').textContent = 'Lưu';
+    if ($('save-record')) $('save-record').textContent = 'Lưu';
 }
 
 function edit(row) {
@@ -73,15 +76,26 @@ function edit(row) {
         $('h-title').value = row.title;
         $('h-content').value = row.content ?? '';
     }
-    $('record-form').open = true;
-    $('save-record').textContent = 'Cập nhật';
+    if ($('record-form')) $('record-form').open = true;
+    if ($('save-record')) $('save-record').textContent = 'Cập nhật';
+}
+
+function hideParticipants() {
+    activeParticipantsEvent = null;
+    const participants = $('participants');
+    if (participants) {
+        participants.hidden = true;
+        participants.replaceChildren();
+    }
 }
 
 async function refreshParticipants(eventId, title) {
+    const participants = $('participants');
+    if (!participants) return;
+
     const records = await service.participants(eventId);
 
-    const participants = $('participants');
-
+    participants.hidden = false;
     participants.replaceChildren(
         el('h2', 'Người tham gia: ' + title)
     );
@@ -134,10 +148,231 @@ async function refreshParticipants(eventId, title) {
     }
 }
 
+function clearAlbumImages() {
+    albumVersion++;
+
+    for (const url of albumUrls) {
+        URL.revokeObjectURL(url);
+    }
+
+    albumUrls = [];
+    const container = $('album-photos');
+    if (container) container.replaceChildren();
+}
+
+function closeAlbum() {
+    activeAlbumEvent = null;
+    clearAlbumImages();
+
+    const album = $('event-album');
+    if (album) album.hidden = true;
+    if ($('album-files')) $('album-files').value = '';
+    if ($('album-caption')) $('album-caption').value = '';
+    if ($('album-notice')) $('album-notice').textContent = '';
+}
+
+async function openAlbum(row) {
+    closeAlbum();
+
+    const album = $('event-album');
+    if (!album) return;
+
+    activeAlbumEvent = row.event_id;
+    album.hidden = false;
+
+    if ($('album-title')) {
+        $('album-title').textContent = 'Album ảnh: ' + row.title;
+    }
+
+    album.scrollIntoView({
+        behavior: 'smooth'
+    });
+
+    await refreshAlbum();
+}
+
+async function refreshAlbum() {
+    if (activeAlbumEvent === null) return;
+
+    const container = $('album-photos');
+    if (!container) return;
+
+    clearAlbumImages();
+
+    const eventId = activeAlbumEvent;
+    const version = albumVersion;
+
+    container.append(el('p', 'Đang tải album...'));
+
+    const photos = await service.listPhotos(eventId);
+
+    if (version !== albumVersion) return;
+
+    container.replaceChildren();
+
+    if (!photos.length) {
+        container.append(
+            el('p', 'Album chưa có hình ảnh.')
+        );
+        return;
+    }
+
+    for (const photo of photos) {
+        if (version !== albumVersion) return;
+
+        const card = el('article', '', 'card');
+
+        try {
+            const blob = await service.downloadPhoto(
+                photo.file_url
+            );
+
+            if (version !== albumVersion) return;
+
+            const url = URL.createObjectURL(blob);
+            albumUrls.push(url);
+
+            const img = document.createElement('img');
+
+            img.src = url;
+            img.alt = photo.caption || 'Ảnh sự kiện';
+            img.style.width = '100%';
+            img.style.height = '180px';
+            img.style.objectFit = 'cover';
+            img.style.borderRadius = '8px';
+
+            const link = document.createElement('a');
+
+            link.href = url;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.append(img);
+
+            card.append(link);
+        } catch (error) {
+            if (version !== albumVersion) return;
+
+            card.append(
+                el('p', 'Không thể tải hình ảnh.')
+            );
+        }
+
+        card.append(
+            el('p', photo.caption || 'Không có chú thích'),
+            el(
+                'p',
+                new Date(photo.created_at).toLocaleString('vi-VN'),
+                'muted'
+            )
+        );
+
+        const own = String(photo.user_id) ===
+            String(user.user_id ?? user.userId ?? user.id);
+
+        const admin =
+            user.role === 'SYSTEM_ADMIN' ||
+            user.role === 'FAMILY_ADMIN';
+
+        if (own || admin) {
+            const deleteButton = button(
+                'Xóa ảnh',
+                async () => {
+                    if (!confirm('Bạn muốn xóa ảnh này?')) {
+                        return;
+                    }
+
+                    await service.removePhoto(
+                        eventId,
+                        photo.photo_id
+                    );
+
+                    if (activeAlbumEvent === eventId) {
+                        await refreshAlbum();
+                    }
+                }
+            );
+
+            deleteButton.classList.add('danger');
+            card.append(deleteButton);
+        }
+
+        container.append(card);
+    }
+}
+
+async function uploadAlbum() {
+    if (activeAlbumEvent === null) return;
+
+    const filesInput = $('album-files');
+    const captionInput = $('album-caption');
+    const notice = $('album-notice');
+    const uploadButton = $('upload-album');
+    if (!filesInput || !notice || !uploadButton) return;
+
+    const files = Array.from(filesInput.files);
+    const caption = captionInput ? captionInput.value.trim() : '';
+    const eventId = activeAlbumEvent;
+
+    if (!files.length) {
+        notice.textContent = 'Hãy chọn ít nhất một ảnh.';
+        return;
+    }
+
+    for (const file of files) {
+        if (file.size > 10 * 1024 * 1024) {
+            notice.textContent = 'Ảnh vượt quá 10 MB: ' + file.name;
+            return;
+        }
+    }
+
+    uploadButton.disabled = true;
+    let uploaded = 0;
+
+    try {
+        for (const file of files) {
+            if (activeAlbumEvent !== eventId) break;
+
+            notice.textContent =
+                `Đang tải ảnh ${uploaded + 1}/${files.length}...`;
+
+            await service.uploadPhoto(
+                eventId,
+                file,
+                caption
+            );
+
+            uploaded++;
+        }
+
+        if (activeAlbumEvent === eventId) {
+            filesInput.value = '';
+            if (captionInput) captionInput.value = '';
+
+            notice.textContent =
+                `Đã tải lên ${uploaded}/${files.length} ảnh.`;
+
+            await refreshAlbum();
+        }
+    } catch (error) {
+        if (activeAlbumEvent === eventId) {
+            notice.textContent =
+                `Đã tải ${uploaded}/${files.length} ảnh. Lỗi: ` +
+                error.message;
+
+            await refreshAlbum();
+        }
+    } finally {
+        uploadButton.disabled = false;
+    }
+}
+
 async function refresh() {
     const list = $('records');
+    const familySelect = $('family-select');
+    if (!list || !familySelect) return;
+
     list.replaceChildren();
-    const family = $('family-select').value;
+    const family = familySelect.value;
     if (!family) return;
 
     const rows = await service.list(family);
@@ -172,12 +407,20 @@ async function refresh() {
                     })
                 );
             }
+
             actions.append(
                 button('Người tham gia', async () => {
                     activeParticipantsEvent = row.event_id;
                     await refreshParticipants(row.event_id, row.title);
                 })
             );
+
+            actions.append(
+                button('Album ảnh', async () => {
+                    await openAlbum(row);
+                })
+            );
+
             card.append(actions);
         } else {
             card.append(el('p', labels[row.heritage_type], 'badge'), el('p', row.content));
@@ -229,7 +472,16 @@ async function refresh() {
             card.append(
                 button('Xóa', async () => {
                     if (confirm('Xóa bản ghi này?')) {
-                        await service.remove(eventPage ? row.event_id : row.heritage_id);
+                        const recordId = eventPage ? row.event_id : row.heritage_id;
+                        await service.remove(recordId);
+
+                        if (eventPage && activeAlbumEvent === row.event_id) {
+                            closeAlbum();
+                        }
+                        if (eventPage && activeParticipantsEvent === row.event_id) {
+                            hideParticipants();
+                        }
+
                         await refresh();
                     }
                 })
@@ -245,7 +497,7 @@ async function refresh() {
 }
 
 async function save() {
-    const family_id = $('family-select').value;
+    const family_id = $('family-select')?.value;
     if (!family_id) throw Error('Hãy chọn dòng họ');
 
     let data;
@@ -269,7 +521,7 @@ async function save() {
             heritage_type: $('h-type').value,
             content: $('h-content').value
         };
-        const file = $('h-file').files[0];
+        const file = $('h-file')?.files[0];
         if (file) {
             data.file_url = (await service.upload(file)).file_url;
         }
@@ -286,20 +538,27 @@ async function save() {
 
 if (user) {
     run(async () => {
+        const familySelect = $('family-select');
+        if (!familySelect) return;
+
         const families = await new GenealogyService().listFamilies();
         for (const f of families) {
             const o = el('option', f.family_name);
             o.value = f.family_id;
-            $('family-select').append(o);
+            familySelect.append(o);
         }
-        $('family-select').addEventListener('change', () =>
+        familySelect.addEventListener('change', () =>
             run(async () => {
                 reset();
+                closeAlbum();
+                hideParticipants();
                 await refresh();
             })
         );
-        $('save-record').addEventListener('click', () => run(save));
-        $('cancel-record').addEventListener('click', reset);
+        $('save-record')?.addEventListener('click', () => run(save));
+        $('cancel-record')?.addEventListener('click', reset);
+        $('upload-album')?.addEventListener('click', uploadAlbum);
+        $('close-album')?.addEventListener('click', closeAlbum);
         await refresh();
     });
 }
