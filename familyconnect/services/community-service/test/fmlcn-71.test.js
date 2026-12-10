@@ -574,11 +574,11 @@ tc('DỮ LIỆU KHÔNG HỢP LỆ', 'id vượt giới hạn BIGINT', '400', asy
     return '400, vượt BIGINT';
 });
 
-tc('DỮ LIỆU KHÔNG HỢP LỆ', '/internal/activity thiếu family_id', '400, fields.family_id', async () => {
-    const r = await api('GET', '/internal/activity', { headers: {} });
+tc('DỮ LIỆU KHÔNG HỢP LỆ', '/internal/activity family_id = abc', '400, fields.family_id', async () => {
+    const r = await api('GET', '/internal/activity?family_id=abc', { headers: {} });
     assert.equal(r.status, 400);
     assert.ok(r.json.data.fields.family_id);
-    return '400, family_id bắt buộc';
+    return '400, family_id không hợp lệ';
 });
 
 tc('DỮ LIỆU KHÔNG HỢP LỆ', '/internal/activity limit = 99', '400 (1..50)', async () => {

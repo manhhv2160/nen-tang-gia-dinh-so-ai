@@ -26,7 +26,7 @@ Gateway đổi `/api/v1/posts` thành `/api/posts`, nên service mở route dư�
 | Phương thức | Đường dẫn | Mô tả | Trạng thái |
 |---|---|---|---|
 | GET | `/internal/stats?family_id=` | Số liệu cho dashboard; bỏ trống `family_id` thì thống kê toàn hệ thống | Thẻ FMLCN-47 |
-| GET | `/internal/activity?family_id=&limit=` | Hoạt động cộng đồng gần đây của dòng họ; `family_id` bắt buộc, `limit` 1–50 (mặc định 20) | Thẻ FMLCN-47 |
+| GET | `/internal/activity?family_id=&limit=` | Hoạt động cộng đồng gần đây; bỏ trống `family_id` để lấy toàn hệ thống, `limit` 1–50 (mặc định 20) | Thẻ FMLCN-47 |
 
 ## Gọi tới service khác
 - genealogy: `GET /internal/memberships?user_id=` để biết người dùng thuộc dòng họ nào. Kết quả lưu tạm 30 giây, timeout 5 giây.

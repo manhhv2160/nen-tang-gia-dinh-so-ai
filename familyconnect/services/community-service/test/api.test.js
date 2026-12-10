@@ -322,9 +322,14 @@ test('GET /internal/activity: đúng dạng, validate family_id và limit', { sk
     const times = r.json.data.map((item) => new Date(item.created_at).getTime());
     assert.deepEqual(times, [...times].sort((a, b) => b - a), 'phải sắp xếp mới nhất trước');
 
-    const missing = await api('GET', '/internal/activity', { headers: {} });
-    assert.equal(missing.status, 400);
-    assert.ok(missing.json.data.fields.family_id);
+    // Bỏ trống family_id: lấy hoạt động toàn hệ thống (dashboard dùng).
+    const allFamilies = await api('GET', '/internal/activity?limit=5', { headers: {} });
+    assert.equal(allFamilies.status, 200);
+    assert.ok(Array.isArray(allFamilies.json.data));
+
+    const invalid = await api('GET', '/internal/activity?family_id=abc', { headers: {} });
+    assert.equal(invalid.status, 400);
+    assert.ok(invalid.json.data.fields.family_id);
 
     const tooBig = await api('GET', '/internal/activity?family_id=1&limit=99', { headers: {} });
     assert.equal(tooBig.status, 400);

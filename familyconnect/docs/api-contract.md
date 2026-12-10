@@ -270,7 +270,7 @@ Gọi đồng bộ, timeout 3 giây, khuôn response giống API công khai. Khi
 | `GET /internal/stats` | community | report | `family_id` (tùy chọn) | `{ posts_count, comments_count, reactions_count, posts_by_type }` |
 | `GET /internal/stats` | event | report | `family_id` (tùy chọn) | `{ events_count, upcoming_events_count, rsvps_by_status }` |
 | `GET /internal/stats` | heritage | report | `family_id` (tùy chọn) | `{ heritage_count, heritage_by_type }` |
-| `GET /internal/activity` | community, event, heritage | report | `family_id`*, `limit` | Danh sách `{ activity_type, user_id, entity_id, family_id, created_at }` |
+| `GET /internal/activity` | community, event, heritage | report | `family_id` (community: bỏ trống để lấy toàn hệ thống), `limit` | Danh sách `{ activity_type, user_id, entity_id, family_id, created_at }` |
 | `GET /internal/heritages/search` | heritage | ai | `q`*, `family_ids`*, `limit` | Danh sách `{ heritage_id, heritage_type, title, family_id }` |
 | `POST /internal/audit` | report | Mọi service | Body: `user_id`, `action`*, `entity_type`*, `entity_id`, `family_id` | 202 null. Bên gọi không chờ kết quả, lỗi chỉ ghi log. Không đưa mật khẩu, token hay nội dung bài viết vào nhật ký |
 
