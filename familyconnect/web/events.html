@@ -24,7 +24,22 @@
 </details>
 
 <section class="grid" id="records"></section>
-<section class="card" id="participants"></section>
+<section class="card" id="participants" hidden></section>
+
+<section class="card" id="event-album" hidden>
+  <div class="row">
+    <h2 id="album-title">Album ảnh sự kiện</h2>
+    <button type="button" class="btn" id="close-album">Đóng album</button>
+  </div>
+  <label for="album-files">Chọn hình ảnh</label>
+  <input type="file" id="album-files" accept="image/jpeg,image/png,image/webp" multiple>
+  <p class="muted">JPG, PNG, WEBP - Tối đa 10 MB mỗi ảnh.</p>
+  <label for="album-caption">Chú thích</label>
+  <textarea id="album-caption" rows="2" maxlength="1000" placeholder="Nhập chú thích hình ảnh..."></textarea>
+  <p><button type="button" class="btn" id="upload-album">Tải ảnh lên</button></p>
+  <p id="album-notice" role="status"></p>
+  <div class="grid" id="album-photos"></div>
+</section>
 </main>
 </div>
 <script type="module" src="src/components/Layout.js"></script>
