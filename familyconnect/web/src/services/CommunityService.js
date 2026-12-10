@@ -35,6 +35,10 @@ export class CommunityService extends ApiClient {
     return this.post('/comments', { post_id: postId, content });
   }
 
+  updateComment(commentId, content) {
+    return this.patch(`/comments/${commentId}`, { content });
+  }
+
   deleteComment(commentId) {
     return this.delete(`/comments/${commentId}`);
   }

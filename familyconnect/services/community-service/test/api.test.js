@@ -189,6 +189,7 @@ test('POST /api/posts: validate, tạo bài, kiểm tra quyền theo dòng họ'
     assertEnvelope(created);
     assert.equal(created.json.data.family_id, '1');
     assert.equal(created.json.data.post_type, 'NEWS');
+    assert.equal(created.json.data.is_edited, false);
     postId = created.json.data.post_id;
     assert.ok(postId, 'thiếu post_id');
 });
@@ -208,6 +209,7 @@ test('GET/PATCH /api/posts/:id: 404 khi không có, chỉ tác giả được s�
     const updated = await api('PATCH', `/api/posts/${postId}`, { body: { content: 'Mời cả nhà 19h thứ bảy.' } });
     assert.equal(updated.status, 200);
     assert.equal(updated.json.data.content, 'Mời cả nhà 19h thứ bảy.');
+    assert.equal(updated.json.data.is_edited, true, 'bài đã sửa phải có is_edited=true');
 });
 
 test('POST/GET/DELETE /api/comments: tạo, liệt kê, chỉ tác giả được xóa', { skip }, async () => {
@@ -215,6 +217,7 @@ test('POST/GET/DELETE /api/comments: tạo, liệt kê, chỉ tác giả đượ
     assert.equal(created.status, 201);
     commentId = created.json.data.comment_id;
     assert.equal(created.json.data.post_id, postId);
+    assert.equal(created.json.data.is_edited, false);
 
     const missingPost = await api('POST', '/api/comments', { body: { post_id: '999999', content: 'x' } });
     assert.equal(missingPost.status, 404);
@@ -226,6 +229,30 @@ test('POST/GET/DELETE /api/comments: tạo, liệt kê, chỉ tác giả đượ
 
     const notAuthor = await api('DELETE', `/api/comments/${commentId}`, { headers: AUTHOR });
     assert.equal(notAuthor.status, 403);
+});
+
+test('PATCH /api/comments/:id: chỉ tác giả được sửa, đánh dấu is_edited', { skip }, async () => {
+    const notAuthor = await api('PATCH', `/api/comments/${commentId}`, {
+        headers: AUTHOR,
+        body: { content: 'sửa trộm' },
+    });
+    assert.equal(notAuthor.status, 403);
+
+    const missing = await api('PATCH', '/api/comments/999999', { body: { content: 'x' } });
+    assert.equal(missing.status, 404);
+
+    const updated = await api('PATCH', `/api/comments/${commentId}`, {
+        headers: MEMBER2,
+        body: { content: 'Em tham gia ạ (đã sửa).' },
+    });
+    assert.equal(updated.status, 200);
+    assert.equal(updated.json.data.content, 'Em tham gia ạ (đã sửa).');
+    assert.equal(updated.json.data.is_edited, true, 'bình luận đã sửa phải có is_edited=true');
+
+    const afterEdit = await api('GET', `/api/comments?post_id=${postId}`);
+    assert.equal(afterEdit.status, 200);
+    assert.equal(afterEdit.json.data[0].content, 'Em tham gia ạ (đã sửa).');
+    assert.equal(afterEdit.json.data[0].is_edited, true);
 });
 
 test('POST /api/reactions: mỗi người một cảm xúc, thả lại là đổi loại (201 -> 200)', { skip }, async () => {

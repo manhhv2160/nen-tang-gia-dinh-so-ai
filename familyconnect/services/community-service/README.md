@@ -13,9 +13,9 @@ Không đọc bảng của service khác và không có khóa ngoại sang servi
 | Phương thức | Đường dẫn | Mô tả |
 |---|---|---|
 | GET, POST | `/posts?family_id=` | Liệt kê bài theo dòng họ hoặc tạo bài (NEWS, ANNOUNCEMENT, GENERAL) |
-| GET, PATCH, DELETE | `/posts/:id` | Xem, sửa hoặc xóa bài (chỉ tác giả hoặc `SYSTEM_ADMIN`; xóa kèm bình luận và cảm xúc) |
+| GET, PATCH, DELETE | `/posts/:id` | Xem, sửa hoặc xóa bài (chỉ tác giả hoặc `SYSTEM_ADMIN`; xóa kèm bình luận và cảm xúc). `PATCH` trả thêm `is_edited=true` |
 | GET, POST | `/comments?post_id=` | Liệt kê bình luận theo bài hoặc tạo bình luận |
-| PATCH, DELETE | `/comments/:id` | Sửa hoặc xóa bình luận (chỉ tác giả hoặc `SYSTEM_ADMIN`) |
+| PATCH, DELETE | `/comments/:id` | Sửa hoặc xóa bình luận (chỉ tác giả hoặc `SYSTEM_ADMIN`). `PATCH` đặt `is_edited=true` để giao diện hiện "đã chỉnh sửa" |
 | GET, POST | `/reactions?post_id=` | Liệt kê hoặc thả cảm xúc; mỗi người một cảm xúc cho mỗi bài, thả lại để đổi loại |
 | DELETE | `/reactions/:id` | Xóa cảm xúc của chính người đã thả (hoặc `SYSTEM_ADMIN`) |
 
@@ -59,7 +59,7 @@ test/                  api.test.js (FMLCN-46, 47), audit.test.js (FMLCN-48)
 ```bash
 npm install
 npm start                       # hoặc: npm run dev
-npm test                        # chỉ chạy 17 test khi có TEST_DATABASE_URL, không thì bỏ qua
+npm test                        # chỉ chạy 19 test khi có TEST_DATABASE_URL, không thì bỏ qua
 TEST_DATABASE_URL=postgres://user:pass@localhost:5432/community_test npm test
 ```
 `test/api.test.js` và `test/audit.test.js` gọi API thật trên PostgreSQL; genealogy-service và report-service được thay bằng server giả trong cùng tiến trình nên không cần Docker. Database test sẽ bị xóa và tạo lại bảng `post/comment/reaction`.
@@ -71,6 +71,7 @@ TEST_DATABASE_URL=postgres://user:pass@localhost:5432/community_test npm test
 - [x] Phân quyền theo header `X-User-Role` + membership của dòng họ (FMLCN-46)
 - [x] Gửi nhật ký sau mỗi thao tác ghi (FMLCN-48)
 - [x] Cập nhật bảng endpoint trong README này và `docs/api-contract.md`
+- [x] Sửa bài viết và bình luận trên giao diện bảng tin; trả `is_edited` để hiện nhãn "đã chỉnh sửa" (yêu cầu bổ sung của leader, 10/12/2026)
 
 ## Ghi chú phân quyền (FMLCN-46)
 - Mỗi endpoint cần `FAMILY_MEMBER` trở lên (`shared/src/requireRole.js`).

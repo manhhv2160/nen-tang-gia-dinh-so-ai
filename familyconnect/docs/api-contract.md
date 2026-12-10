@@ -121,8 +121,8 @@ Tiền tố `/api/v1`. Thêm trường mới vào response hoặc thêm endpoint
 | `Member` | `member_id` id, `family_id` id, `branch_id`? id, `user_id`? id, `full_name`, `gender`, `date_of_birth`? date, `date_of_death`? date, `generation`? số nguyên, `occupation`?, `education`?, `address`?, `bio`?, `is_verified` boolean, `created_at`, `updated_at` |
 | `Relationship` | `relationship_id` id, `parent_member_id` id, `child_member_id` id, `relationship_type`, `created_at`, `updated_at` |
 | `Marriage` | `marriage_id` id, `spouse_1_member_id` id, `spouse_2_member_id` id, `marriage_date`? date, `status`, `created_at`, `updated_at` |
-| `Post` | `post_id` id, `family_id` id, `user_id` id, `post_type`, `title`?, `content`, `comment_count` số nguyên, `reaction_counts` đối tượng (khóa là các `reaction_type`, giá trị là số nguyên), `my_reaction`? (phản ứng của người đang gọi), `created_at`, `updated_at` |
-| `Comment` | `comment_id` id, `post_id` id, `user_id` id, `content`, `created_at`, `updated_at` |
+| `Post` | `post_id` id, `family_id` id, `user_id` id, `post_type`, `title`?, `content`, `comment_count` số nguyên, `reaction_counts` đối tượng (khóa là các `reaction_type`, giá trị là số nguyên), `my_reaction`? (phản ứng của người đang gọi), `is_edited` boolean, `created_at`, `updated_at` |
+| `Comment` | `comment_id` id, `post_id` id, `user_id` id, `content`, `is_edited` boolean, `created_at`, `updated_at` |
 | `Reaction` | `reaction_id` id, `post_id` id, `user_id` id, `reaction_type`, `created_at`, `updated_at` |
 | `Event` | `event_id` id, `family_id` id, `user_id` id (người tổ chức), `title`, `description`?, `location`?, `start_time` ts, `end_time`? ts, `rsvp_counts` đối tượng (khóa là các `status` RSVP), `my_rsvp`? (phản hồi của người đang gọi), `created_at`, `updated_at` |
 | `Rsvp` | `rsvp_id` id, `event_id` id, `user_id` id, `status`, `created_at`, `updated_at` |
@@ -201,6 +201,8 @@ Tên người dùng không nằm trong các đối tượng trên. Frontend gom 
 | `DELETE /reactions/:id` | Chính người thả | Không | 200 null | 403, 404 |
 
 Với bình luận và cảm xúc, service tra `post_id` để biết `family_id` rồi kiểm tra người gọi có thuộc dòng họ đó không.
+
+`is_edited` là trường chỉ đọc do service tính (`updated_at > created_at`): `false` khi vừa tạo, `true` sau lần `PATCH` đầu tiên. Giao diện dùng cờ này để hiện nhãn **"đã chỉnh sửa"** cạnh bài viết/bình luận đã sửa.
 
 ### 5.4 event-service (Người 4)
 

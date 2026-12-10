@@ -1,6 +1,6 @@
 import { AuthGuard } from '../components/AuthGuard.js';
 import { EnumBinder } from '../components/EnumBinder.js';
-import { EnumHelper, ReactionTypes, Roles } from '../constants/Enums.js';
+import { EnumHelper, PostTypes, ReactionTypes, Roles } from '../constants/Enums.js';
 import { Post } from '../models/Post.js';
 import { CommunityService } from '../services/CommunityService.js';
 import { DateFormatter } from '../utils/DateFormatter.js';
@@ -20,6 +20,9 @@ export class CommunityController {
     this.details = new Map();
     this.userNames = new Map();
     this.loadId = 0;
+    // Chỉ mở một trình soạn thảo tại một thời điểm (bài hoặc bình luận).
+    this.editingPostId = null;
+    this.editingCommentId = null;
   }
 
   async initFeed() {
@@ -78,6 +81,8 @@ export class CommunityController {
 
   async #loadFeed(message) {
     const requestId = ++this.loadId;
+    this.editingPostId = null;
+    this.editingCommentId = null;
     message.classList.remove('error');
     message.textContent = 'Đang tải bảng tin...';
     document.getElementById('posts').replaceChildren();
@@ -158,8 +163,26 @@ export class CommunityController {
         return void this.#react(postId, button.dataset.value, message);
       case 'comment':
         return void this.#addComment(article, postId, message);
+      case 'edit-post':
+        this.editingCommentId = null;
+        this.editingPostId = postId;
+        return void this.#replaceArticle(postId);
+      case 'cancel-edit-post':
+        this.editingPostId = null;
+        return void this.#replaceArticle(postId);
+      case 'save-post':
+        return void this.#savePost(postId, article, message);
       case 'delete-post':
         return void this.#deletePost(postId, message);
+      case 'edit-comment':
+        this.editingPostId = null;
+        this.editingCommentId = String(button.dataset.commentId);
+        return void this.#replaceArticle(postId);
+      case 'cancel-edit-comment':
+        this.editingCommentId = null;
+        return void this.#replaceArticle(postId);
+      case 'save-comment':
+        return void this.#saveComment(postId, button.dataset.commentId, article, message);
       case 'delete-comment':
         return void this.#deleteComment(postId, button.dataset.commentId, message);
       default:
@@ -275,23 +298,39 @@ export class CommunityController {
     badge.textContent = EnumHelper.label('PostTypes', post.post_type);
     meta.append(author, badge);
     if (post.isAuthor(this.user.userId)) {
+      const actions = document.createElement('span');
+      actions.className = 'post-actions';
+      if (this.editingPostId !== post.post_id) {
+        const edit = document.createElement('button');
+        edit.type = 'button';
+        edit.className = 'btn small secondary';
+        edit.dataset.action = 'edit-post';
+        edit.textContent = 'Sửa bài';
+        actions.appendChild(edit);
+      }
       const remove = document.createElement('button');
       remove.type = 'button';
       remove.className = 'btn small secondary';
       remove.dataset.action = 'delete-post';
       remove.textContent = 'Xóa bài';
-      meta.appendChild(remove);
+      actions.appendChild(remove);
+      meta.appendChild(actions);
     }
     article.appendChild(meta);
 
-    if (post.hasTitle) {
-      const heading = document.createElement('h2');
-      heading.textContent = post.title;
-      article.appendChild(heading);
+    if (this.editingPostId === post.post_id) {
+      article.appendChild(this.#renderPostEditor(post));
+    } else {
+      if (post.hasTitle) {
+        const heading = document.createElement('h2');
+        heading.textContent = post.title;
+        article.appendChild(heading);
+      }
+      const body = document.createElement('p');
+      body.textContent = post.content;
+      article.appendChild(body);
+      if (post.is_edited) article.appendChild(this.#editedLabel(post.updated_at));
     }
-    const body = document.createElement('p');
-    body.textContent = post.content;
-    article.appendChild(body);
 
     article.appendChild(this.#renderReactions(detail.reactions));
     article.appendChild(this.#renderComments(post, detail.comments));
@@ -341,20 +380,182 @@ export class CommunityController {
       const name = document.createElement('b');
       name.textContent = `${this.#nameOf(comment.user_id)}: `;
       item.appendChild(name);
-      item.appendChild(document.createTextNode(comment.content));
 
-      if (String(comment.user_id) === String(this.user.userId)) {
-        const remove = document.createElement('button');
-        remove.type = 'button';
-        remove.className = 'btn small secondary';
-        remove.dataset.action = 'delete-comment';
-        remove.dataset.commentId = comment.comment_id;
-        remove.textContent = 'Xóa';
-        item.appendChild(remove);
+      if (String(comment.comment_id) === String(this.editingCommentId)) {
+        const input = document.createElement('input');
+        input.value = comment.content;
+        input.maxLength = 5000;
+        input.dataset.editCommentId = comment.comment_id;
+
+        const row = document.createElement('span');
+        row.className = 'row';
+        const save = document.createElement('button');
+        save.type = 'button';
+        save.className = 'btn small';
+        save.dataset.action = 'save-comment';
+        save.dataset.commentId = comment.comment_id;
+        save.textContent = 'Lưu';
+        const cancel = document.createElement('button');
+        cancel.type = 'button';
+        cancel.className = 'btn small secondary';
+        cancel.dataset.action = 'cancel-edit-comment';
+        cancel.dataset.commentId = comment.comment_id;
+        cancel.textContent = 'Hủy';
+        row.append(save, cancel);
+        item.append(input, row);
+      } else {
+        item.appendChild(document.createTextNode(comment.content));
+        if (this.#isEdited(comment)) item.appendChild(this.#editedLabel(comment.updated_at));
+
+        if (String(comment.user_id) === String(this.user.userId)) {
+          const edit = document.createElement('button');
+          edit.type = 'button';
+          edit.className = 'btn small secondary';
+          edit.dataset.action = 'edit-comment';
+          edit.dataset.commentId = comment.comment_id;
+          edit.textContent = 'Sửa';
+          const remove = document.createElement('button');
+          remove.type = 'button';
+          remove.className = 'btn small secondary';
+          remove.dataset.action = 'delete-comment';
+          remove.dataset.commentId = comment.comment_id;
+          remove.textContent = 'Xóa';
+          item.append(edit, remove);
+        }
       }
       box.appendChild(item);
     }
     return box;
+  }
+
+  /** Nhãn "đã chỉnh sửa" chỉ hiện khi updated_at lớn hơn created_at. */
+  #editedLabel(updatedAt) {
+    const label = document.createElement('span');
+    label.className = 'edited';
+    label.textContent = 'đã chỉnh sửa';
+    if (updatedAt) label.title = `Cập nhật lúc ${new Date(updatedAt).toLocaleString('vi-VN')}`;
+    return label;
+  }
+
+  #isEdited(item) {
+    if (typeof item?.is_edited === 'boolean') return item.is_edited;
+    const created = Date.parse(item?.created_at);
+    const updated = Date.parse(item?.updated_at);
+    return Number.isFinite(created) && Number.isFinite(updated) && updated > created;
+  }
+
+  #renderPostEditor(post) {
+    const box = document.createElement('div');
+    box.className = 'edit-form';
+
+    const grid = document.createElement('div');
+    grid.className = 'form-grid';
+
+    const typeWrap = document.createElement('div');
+    const typeLabel = document.createElement('label');
+    typeLabel.textContent = 'Loại bài';
+    const type = document.createElement('select');
+    type.dataset.editField = 'post_type';
+    for (const value of EnumHelper.values(PostTypes)) {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = EnumHelper.label('PostTypes', value);
+      type.appendChild(option);
+    }
+    type.value = post.post_type;
+    typeWrap.append(typeLabel, type);
+
+    const titleWrap = document.createElement('div');
+    const titleLabel = document.createElement('label');
+    titleLabel.textContent = 'Tiêu đề (không bắt buộc)';
+    const title = document.createElement('input');
+    title.dataset.editField = 'title';
+    title.maxLength = 255;
+    title.value = post.title ?? '';
+    titleWrap.append(titleLabel, title);
+    grid.append(typeWrap, titleWrap);
+
+    const contentLabel = document.createElement('label');
+    contentLabel.textContent = 'Nội dung';
+    const content = document.createElement('textarea');
+    content.dataset.editField = 'content';
+    content.rows = 3;
+    content.maxLength = 10000;
+    content.value = post.content;
+
+    const row = document.createElement('p');
+    row.className = 'row';
+    const save = document.createElement('button');
+    save.type = 'button';
+    save.className = 'btn small';
+    save.dataset.action = 'save-post';
+    save.textContent = 'Lưu bài';
+    const cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.className = 'btn small secondary';
+    cancel.dataset.action = 'cancel-edit-post';
+    cancel.textContent = 'Hủy';
+    row.append(save, cancel);
+
+    box.append(grid, contentLabel, content, row);
+    return box;
+  }
+
+  async #savePost(postId, article, message) {
+    const post = this.posts.find((item) => item.post_id === postId);
+    if (!post) return;
+    const field = (name) => article.querySelector(`[data-edit-field="${name}"]`);
+    const contentInput = field('content');
+    const content = contentInput?.value.trim() ?? '';
+    if (!content) {
+      message.textContent = 'Nội dung bài đăng không được để trống.';
+      message.classList.add('error');
+      contentInput?.focus();
+      return;
+    }
+
+    message.classList.remove('error');
+    try {
+      const updated = await this.service.updatePost(postId, {
+        post_type: field('post_type')?.value ?? post.post_type,
+        title: field('title')?.value.trim() || null,
+        content,
+      });
+      this.posts = this.posts.map((item) => (item.post_id === postId ? Post.from(updated) : item));
+      this.editingPostId = null;
+      this.#replaceArticle(postId);
+      message.textContent = 'Đã cập nhật bài viết.';
+    } catch (error) {
+      this.#showError(message, error);
+    }
+  }
+
+  async #saveComment(postId, commentId, article, message) {
+    const input = article.querySelector(`[data-edit-comment-id="${commentId}"]`);
+    const content = input?.value.trim() ?? '';
+    if (!content) {
+      message.textContent = 'Nội dung bình luận không được để trống.';
+      message.classList.add('error');
+      input?.focus();
+      return;
+    }
+
+    message.classList.remove('error');
+    try {
+      const updated = await this.service.updateComment(commentId, content);
+      const detail = this.details.get(postId);
+      if (detail) {
+        detail.comments = detail.comments.map((item) => (
+          String(item.comment_id) === String(commentId) ? updated : item
+        ));
+        this.details.set(postId, detail);
+      }
+      this.editingCommentId = null;
+      this.#replaceArticle(postId);
+      message.textContent = 'Đã cập nhật bình luận.';
+    } catch (error) {
+      this.#showError(message, error);
+    }
   }
 
   #nameOf(userId) {

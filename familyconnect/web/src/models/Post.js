@@ -9,6 +9,7 @@ export class Post {
     this.content = data.content ?? '';
     this.created_at = data.created_at ?? null;
     this.updated_at = data.updated_at ?? null;
+    this.is_edited = Boolean(data.is_edited);
   }
 
   static from(data) {
