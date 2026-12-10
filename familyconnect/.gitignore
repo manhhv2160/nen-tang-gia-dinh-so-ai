@@ -3,3 +3,4 @@ node_modules/
 pgdata/
 services/heritage-service/uploads/*
 !services/heritage-service/uploads/.gitkeep
+services/event-service/uploads/
