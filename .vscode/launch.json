@@ -1,0 +1,106 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "1. genealogy-service (3002)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/familyconnect/services/genealogy-service/src/server.js",
+      "cwd": "${workspaceFolder}/familyconnect/services/genealogy-service",
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"],
+      "env": {
+        "PORT": "3002",
+        "DATABASE_URL": "postgres://genealogy_svc:genealogy_dev_pw@localhost:5432/genealogy_db"
+      }
+    },
+    {
+      "name": "2. report-service (3007)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/familyconnect/services/report-service/src/server.js",
+      "cwd": "${workspaceFolder}/familyconnect/services/report-service",
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"],
+      "env": {
+        "PORT": "3007",
+        "DATABASE_URL": "postgres://report_svc:report_dev_pw@localhost:5432/report_db"
+      }
+    },
+    {
+      "name": "3. community-service (3003)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/familyconnect/services/community-service/src/server.js",
+      "cwd": "${workspaceFolder}/familyconnect/services/community-service",
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"],
+      "env": {
+        "PORT": "3003",
+        "DATABASE_URL": "postgres://community_svc:community_dev_pw@localhost:5432/community_db",
+        "GENEALOGY_URL": "http://localhost:3002",
+        "REPORT_URL": "http://localhost:3007"
+      }
+    },
+    {
+      "name": "DEMO API - FMLCN-45 (CRUD bài viết)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/demo/demo-api.mjs",
+      "cwd": "${workspaceFolder}",
+      "args": ["45"],
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"]
+    },
+    {
+      "name": "DEMO API - FMLCN-46 (phân quyền)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/demo/demo-api.mjs",
+      "cwd": "${workspaceFolder}",
+      "args": ["46"],
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"]
+    },
+    {
+      "name": "DEMO API - FMLCN-47 (thống kê)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/demo/demo-api.mjs",
+      "cwd": "${workspaceFolder}",
+      "args": ["47"],
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"]
+    },
+    {
+      "name": "DEMO API - FMLCN-48 (nhật ký)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/demo/demo-api.mjs",
+      "cwd": "${workspaceFolder}",
+      "args": ["48"],
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"]
+    },
+    {
+      "name": "DEMO Web (dữ liệu mẫu, cổng 4173)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/demo/web-demo.mjs",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"]
+    }
+  ],
+  "compounds": [
+    {
+      "name": "DEMO: 3 service (genealogy + report + community)",
+      "configurations": [
+        "1. genealogy-service (3002)",
+        "2. report-service (3007)",
+        "3. community-service (3003)"
+      ],
+      "stopAll": true
+    }
+  ]
+}
