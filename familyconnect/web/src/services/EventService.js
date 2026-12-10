@@ -1,4 +1,5 @@
-import { ApiClient } from './ApiClient.js';
+import { ApiClient, ApiError } from './ApiClient.js';
+import { StorageHelper } from '../utils/StorageHelper.js';
 
 export class EventService extends ApiClient {
 
@@ -42,5 +43,76 @@ export class EventService extends ApiClient {
         return this.get('/rsvps', {
             query: { event_id, limit: 100 }
         });
+    }
+
+    // Lấy danh sách ảnh của sự kiện
+    listPhotos(eventId) {
+        return this.get('/events/' + eventId + '/photos');
+    }
+
+    // Upload ảnh
+    async uploadPhoto(eventId, file, caption = '') {
+        const form = new FormData();
+
+        form.append('file', file);
+        form.append('caption', caption);
+
+        const response = await fetch(
+            this.baseUrl + '/events/' + eventId + '/photos',
+            {
+                method: 'POST',
+                headers: {
+                    Authorization: 'Bearer ' + StorageHelper.getToken()
+                },
+                body: form,
+                signal: AbortSignal.timeout(this.timeoutMs)
+            }
+        );
+
+        const result = await response.json().catch(() => null);
+
+        if (!response.ok || !result?.success) {
+            throw new ApiError(
+                response.status,
+                result?.message || 'Không thể upload ảnh'
+            );
+        }
+
+        return result.data;
+    }
+
+    // Tải hình ảnh từ backend
+    async downloadPhoto(fileUrl) {
+        if (!/^\/api\/v1\/events\/\d+\/photos\/files\/[a-f0-9-]{36}\.(jpg|png|webp)$/i.test(fileUrl)) {
+            throw new Error('Đường dẫn ảnh không hợp lệ');
+        }
+
+        const relativePath = fileUrl.replace(/^\/api\/v1/, '');
+
+        const response = await fetch(
+            this.baseUrl + relativePath,
+            {
+                headers: {
+                    Authorization: 'Bearer ' + StorageHelper.getToken()
+                },
+                signal: AbortSignal.timeout(this.timeoutMs)
+            }
+        );
+
+        if (!response.ok) {
+            throw new ApiError(
+                response.status,
+                'Không thể tải hình ảnh'
+            );
+        }
+
+        return response.blob();
+    }
+
+    // Xóa ảnh khỏi album
+    removePhoto(eventId, photoId) {
+        return this.delete(
+            '/events/' + eventId + '/photos/' + photoId
+        );
     }
 }
