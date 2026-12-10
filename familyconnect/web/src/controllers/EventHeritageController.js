@@ -2,11 +2,13 @@ import { AuthGuard } from '../components/AuthGuard.js';
 import { GenealogyService } from '../services/GenealogyService.js';
 import { EventService } from '../services/EventService.js';
 import { HeritageService } from '../services/HeritageService.js';
+import { AuthService } from '../services/AuthService.js';
 
 const user = AuthGuard.require('FAMILY_MEMBER');
 const $ = id => document.getElementById(id);
 const eventPage = document.body.dataset.page === 'events';
 const service = eventPage ? new EventService() : new HeritageService();
+const authService = new AuthService();
 
 const labels = {
     ATTENDING: 'Sẽ tham dự',
@@ -78,15 +80,53 @@ function edit(row) {
 async function refreshParticipants(eventId, title) {
     const records = await service.participants(eventId);
 
-    $('participants').replaceChildren(
+    const participants = $('participants');
+
+    participants.replaceChildren(
         el('h2', 'Người tham gia: ' + title)
     );
 
+    if (!records.length) {
+        participants.append(
+            el('p', 'Chưa có người phản hồi.')
+        );
+        return;
+    }
+
+    const ids = [
+        ...new Set(records.map(r => String(r.user_id)))
+    ];
+
+    const names = new Map();
+
+    try {
+        for (let i = 0; i < ids.length; i += 50) {
+            const users = await authService.get(
+                '/user-lookup',
+                {
+                    query: {
+                        ids: ids.slice(i, i + 50).join(',')
+                    }
+                }
+            );
+
+            for (const u of users) {
+                names.set(String(u.user_id), u.full_name);
+            }
+        }
+    } catch (error) {
+        console.error('Không thể lấy tên người dùng:', error);
+    }
+
     for (const r of records) {
-        $('participants').append(
+        const name =
+            names.get(String(r.user_id)) ||
+            'ID ' + r.user_id;
+
+        participants.append(
             el(
                 'p',
-                'ID ' + r.user_id + ' · ' +
+                name + ' · ' +
                 labels[r.status] + ' · ' +
                 new Date(r.updated_at).toLocaleString('vi-VN')
             )
