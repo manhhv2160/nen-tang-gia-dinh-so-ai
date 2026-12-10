@@ -104,6 +104,7 @@ services:
       - db
       - report-service
 
+
   event-service:
     build:
       context: .
@@ -112,8 +113,12 @@ services:
       PORT: 3004
       DATABASE_URL: postgres://event_svc:event_dev_pw@db:5432/event_db
       GENEALOGY_URL: http://genealogy-service:3002
+      UPLOAD_DIR: /app/services/event-service/uploads
+    volumes:
+      - event_uploads:/app/services/event-service/uploads
     depends_on:
       - db
+
 
   heritage-service:
     build:
@@ -181,8 +186,10 @@ services:
     depends_on:
       - prometheus
 
+
 volumes:
   pgdata5434:
     name: familyconnect_pgdata_5434
   prometheus_data:
   grafana_data:
+  event_uploads:
