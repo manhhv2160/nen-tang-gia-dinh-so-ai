@@ -47,9 +47,27 @@ details.card[open]>summary{margin-bottom:12px}
 .w10{width:10%}.w30{width:30%}.w45{width:45%}.w55{width:55%}.w70{width:70%}
 .post-meta{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
 .thumb{height:120px;border-radius:8px;background:var(--line);margin-bottom:10px;display:grid;place-items:center;color:var(--muted);font-size:13px}
-.comment{padding:8px 10px;margin-top:8px;background:var(--bg);border-radius:8px;font-size:14px}
-.comment .btn{margin-left:6px}
+.comments-block{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.comments-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.comments-head h3{font-size:14px;color:var(--text)}
+.comments-empty{margin:0;padding:10px 0;color:var(--muted);font-size:13px}
+.comment-list{display:flex;flex-direction:column;gap:8px}
+.comment{padding:10px 12px;background:var(--bg);border:1px solid var(--line);border-radius:10px;font-size:14px}
+.comment-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px}
+.comment-author{font-weight:600;color:var(--text)}
+.comment-body{white-space:pre-wrap;overflow-wrap:anywhere}
+.comment-actions{display:flex;align-items:center;gap:6px;margin-left:auto}
+.comment-actions .btn{margin-left:0}
 .comment .row{display:flex;gap:6px;margin-top:6px}
+.reported{color:var(--muted);font-size:12px}
+.comment-composer{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.comment-composer>label{font-weight:600;color:var(--text)}
+.composer-row{display:flex;gap:8px;align-items:flex-end;margin-top:6px}
+.composer-row textarea{min-height:44px;resize:vertical}
+.composer-row .btn{flex:none}
+.report-form{margin-top:10px;padding:10px;border:1px dashed var(--line);border-radius:8px;background:#fff8e6}
+.report-form label{margin-top:6px}
+.report-form .row{justify-content:flex-end;margin-top:8px}
 .edited{color:var(--muted);font-size:12px;margin-left:6px}
 .post-actions{display:flex;gap:6px}
 .edit-form{margin:10px 0;padding:10px;background:var(--bg);border-radius:8px}
