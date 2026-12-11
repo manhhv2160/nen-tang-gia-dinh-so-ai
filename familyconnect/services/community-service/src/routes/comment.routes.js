@@ -8,6 +8,7 @@ const router = Router();
 
 router.get('/', requireRole(Roles.FAMILY_MEMBER), CommentController.list);
 router.post('/', requireRole(Roles.FAMILY_MEMBER), CommentController.create);
+router.post('/:id/reports', requireRole(Roles.FAMILY_MEMBER), CommentController.report);
 router.patch('/:id', requireRole(Roles.FAMILY_MEMBER), CommentController.update);
 router.delete('/:id', requireRole(Roles.FAMILY_MEMBER), CommentController.remove);
 
