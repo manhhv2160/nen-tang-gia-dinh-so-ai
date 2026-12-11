@@ -1,17 +1,21 @@
-import { Roles } from '../../../../shared/src/enums.js';
+import { CommentReportReasons, Roles } from '../../../../shared/src/enums.js';
 import { sendAuditEvent } from '../clients/AuditClient.js';
+import * as CommentReportRepository from '../repositories/CommentReportRepository.js';
 import * as CommentRepository from '../repositories/CommentRepository.js';
 import * as PostRepository from '../repositories/PostRepository.js';
 import { assertFamilyAccess } from './access.js';
-import { forbidden, notFound } from '../utils/errors.js';
+import { conflict, forbidden, notFound } from '../utils/errors.js';
 import {
     failValidation,
+    parseEnum,
     parseId,
+    parseOptionalText,
     parsePagination,
     parseRequiredText,
 } from '../utils/validation.js';
 
 const CONTENT_MAX = 5000;
+const REPORT_DETAILS_MAX = 1000;
 
 /** Bình luận không có family_id riêng: lấy family_id từ bài viết rồi mới kiểm tra quyền. */
 async function requirePost(user, postId) {
@@ -31,7 +35,10 @@ function assertCanModify(user, comment) {
 export async function list(user, query) {
     const postId = parseId(query.post_id, 'post_id');
     await requirePost(user, postId);
-    return CommentRepository.listByPost(postId, parsePagination(query, 50));
+    return CommentRepository.listByPost(postId, {
+        ...parsePagination(query, 50),
+        userId: user.userId,
+    });
 }
 
 export async function create(user, body) {
@@ -90,4 +97,53 @@ export async function remove(user, commentId) {
         entityId: commentId,
         familyId: post.family_id,
     });
+}
+
+export async function report(user, commentId, body) {
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+        failValidation({ body: 'must be an object' });
+    }
+
+    const comment = await CommentRepository.findById(commentId);
+    if (!comment) throw notFound('Comment not found');
+    const post = await requirePost(user, comment.post_id);
+
+    if (String(comment.user_id) === String(user.userId)) {
+        throw forbidden('Không thể báo cáo bình luận của chính mình');
+    }
+
+    if (body.reason === undefined) {
+        failValidation({ reason: 'required' });
+    }
+    const reason = parseEnum(CommentReportReasons, body.reason, 'reason');
+    const details = parseOptionalText(body.details, 'details', REPORT_DETAILS_MAX) ?? null;
+
+    if (await CommentReportRepository.findMine(commentId, user.userId)) {
+        throw conflict('Bạn đã báo cáo bình luận này');
+    }
+
+    let report;
+    try {
+        report = await CommentReportRepository.create({
+            comment_id: commentId,
+            user_id: user.userId,
+            reason,
+            details,
+        });
+    } catch (error) {
+        if (error?.code === '23505') {
+            throw conflict('Bạn đã báo cáo bình luận này');
+        }
+        throw error;
+    }
+
+    sendAuditEvent({
+        userId: user.userId,
+        action: 'REPORT',
+        entityType: 'COMMENT',
+        entityId: commentId,
+        familyId: post.family_id,
+    });
+
+    return report;
 }
