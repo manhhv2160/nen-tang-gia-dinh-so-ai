@@ -22,12 +22,13 @@ export const AuditService = {
     return AuditLogRepository.insert(entry);
   },
 
-  async list(query) {
+   async list(query) {
     const filters = {
       user_id: query.user_id ? AuditLog.fromRequest({ action: 'x', entity_type: 'x', user_id: query.user_id }).user_id : null,
       action: query.action || null,
       entity_type: query.entity_type || null,
       entity_id: query.entity_id ? AuditLog.fromRequest({ action: 'x', entity_type: 'x', entity_id: query.entity_id }).entity_id : null,
+      family_id: query.family_id ? AuditLog.fromRequest({ action: 'x', entity_type: 'x', family_id: query.family_id }).family_id : null,
       from: parseDate(query.from, 'from'),
       to: parseDate(query.to, 'to'),
     };
