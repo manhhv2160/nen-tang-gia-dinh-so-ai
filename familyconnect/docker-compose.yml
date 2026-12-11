@@ -129,7 +129,7 @@ services:
       DATABASE_URL: postgres://heritage_svc:heritage_dev_pw@db:5432/heritage_db
       GENEALOGY_URL: http://genealogy-service:3002
 
-    ai-service:
+  ai-service:
     build:
       context: .
       dockerfile: services/ai-service/Dockerfile
