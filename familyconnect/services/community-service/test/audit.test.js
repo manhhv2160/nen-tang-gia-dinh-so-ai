@@ -67,7 +67,7 @@ before(async () => {
     const schema = readFileSync(SCHEMA_FILE, 'utf8')
         .replace(/^\uFEFF/, '')
         .replace(/^\s*\\connect.*$/gm, '');
-    await db.query('DROP TABLE IF EXISTS reaction, comment, post CASCADE');
+    await db.query('DROP TABLE IF EXISTS comment_report, reaction, comment, post CASCADE');
     await db.query(schema);
 
     stub = createServer((req, res) => {
