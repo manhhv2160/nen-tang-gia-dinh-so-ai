@@ -22,3 +22,8 @@ export async function remove(req, res) {
     await CommentService.remove(req.user, parseId(req.params.id));
     return res.status(200).json({ success: true, status_code: 200, message: 'Comment deleted', data: null });
 }
+
+export async function report(req, res) {
+    const report = await CommentService.report(req.user, parseId(req.params.id), req.body);
+    return ApiResponse.created(res, report, 'Comment reported');
+}
