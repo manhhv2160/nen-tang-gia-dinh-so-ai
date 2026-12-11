@@ -1,6 +1,6 @@
 import { AuthGuard } from '../components/AuthGuard.js';
 import { EnumBinder } from '../components/EnumBinder.js';
-import { EnumHelper, PostTypes, ReactionTypes, Roles } from '../constants/Enums.js';
+import { CommentReportReasons, EnumHelper, PostTypes, ReactionTypes, Roles } from '../constants/Enums.js';
 import { Post } from '../models/Post.js';
 import { CommunityService } from '../services/CommunityService.js';
 import { DateFormatter } from '../utils/DateFormatter.js';
@@ -23,6 +23,8 @@ export class CommunityController {
     // Chỉ mở một trình soạn thảo tại một thời điểm (bài hoặc bình luận).
     this.editingPostId = null;
     this.editingCommentId = null;
+    // Bình luận đang mở form báo cáo.
+    this.reportingCommentId = null;
   }
 
   async initFeed() {
@@ -83,6 +85,7 @@ export class CommunityController {
     const requestId = ++this.loadId;
     this.editingPostId = null;
     this.editingCommentId = null;
+    this.reportingCommentId = null;
     message.classList.remove('error');
     message.textContent = 'Đang tải bảng tin...';
     document.getElementById('posts').replaceChildren();
@@ -165,6 +168,7 @@ export class CommunityController {
         return void this.#addComment(article, postId, message);
       case 'edit-post':
         this.editingCommentId = null;
+        this.reportingCommentId = null;
         this.editingPostId = postId;
         return void this.#replaceArticle(postId);
       case 'cancel-edit-post':
@@ -176,6 +180,7 @@ export class CommunityController {
         return void this.#deletePost(postId, message);
       case 'edit-comment':
         this.editingPostId = null;
+        this.reportingCommentId = null;
         this.editingCommentId = String(button.dataset.commentId);
         return void this.#replaceArticle(postId);
       case 'cancel-edit-comment':
@@ -185,6 +190,16 @@ export class CommunityController {
         return void this.#saveComment(postId, button.dataset.commentId, article, message);
       case 'delete-comment':
         return void this.#deleteComment(postId, button.dataset.commentId, message);
+      case 'report-comment':
+        this.editingPostId = null;
+        this.editingCommentId = null;
+        this.reportingCommentId = String(button.dataset.commentId);
+        return void this.#replaceArticle(postId);
+      case 'cancel-report':
+        this.reportingCommentId = null;
+        return void this.#replaceArticle(postId);
+      case 'submit-report':
+        return void this.#submitReport(postId, button.dataset.commentId, article, message);
       default:
         return undefined;
     }
@@ -207,7 +222,7 @@ export class CommunityController {
   }
 
   async #addComment(article, postId, message) {
-    const input = article.querySelector('input[data-comment-input]');
+    const input = article.querySelector('[data-comment-input]');
     const content = input?.value.trim() ?? '';
     if (!content) {
       message.textContent = 'Nội dung bình luận không được để trống.';
@@ -244,6 +259,9 @@ export class CommunityController {
   }
 
   async #deleteComment(postId, commentId, message) {
+    if (String(this.reportingCommentId) === String(commentId)) {
+      this.reportingCommentId = null;
+    }
     message.classList.remove('error');
     try {
       await this.service.deleteComment(commentId);
@@ -333,21 +351,8 @@ export class CommunityController {
     }
 
     article.appendChild(this.#renderReactions(detail.reactions));
+    article.appendChild(this.#renderCommentComposer(post.post_id));
     article.appendChild(this.#renderComments(post, detail.comments));
-
-    const form = document.createElement('div');
-    form.className = 'row';
-    const input = document.createElement('input');
-    input.placeholder = 'Viết bình luận...';
-    input.maxLength = 5000;
-    input.dataset.commentInput = 'true';
-    const send = document.createElement('button');
-    send.type = 'button';
-    send.className = 'btn small';
-    send.dataset.action = 'comment';
-    send.textContent = 'Gửi';
-    form.append(input, send);
-    article.appendChild(form);
 
     return article;
   }
@@ -370,18 +375,125 @@ export class CommunityController {
     return row;
   }
 
+  #renderCommentComposer(postId) {
+    const section = document.createElement('section');
+    section.className = 'comment-composer';
+
+    const label = document.createElement('label');
+    label.htmlFor = `comment-input-${postId}`;
+    label.textContent = 'Viết bình luận';
+
+    const row = document.createElement('div');
+    row.className = 'composer-row';
+
+    const input = document.createElement('textarea');
+    input.id = `comment-input-${postId}`;
+    input.rows = 2;
+    input.placeholder = 'Chia sẻ suy nghĩ của bạn...';
+    input.maxLength = 5000;
+    input.dataset.commentInput = 'true';
+
+    const send = document.createElement('button');
+    send.type = 'button';
+    send.className = 'btn small';
+    send.dataset.action = 'comment';
+    send.textContent = 'Gửi';
+
+    row.append(input, send);
+    section.append(label, row);
+    return section;
+  }
+
   #renderComments(post, comments) {
-    const box = document.createElement('div');
-    if (!comments.length) return box;
+    const section = document.createElement('section');
+    section.className = 'comments-block';
+
+    const head = document.createElement('div');
+    head.className = 'comments-head';
+    const title = document.createElement('h3');
+    title.textContent = `Bình luận (${comments.length})`;
+    head.appendChild(title);
+    section.appendChild(head);
+
+    const list = document.createElement('div');
+    list.className = 'comment-list';
+
+    if (!comments.length) {
+      const empty = document.createElement('p');
+      empty.className = 'comments-empty';
+      empty.textContent = 'Chưa có bình luận nào. Hãy là người đầu tiên!';
+      list.appendChild(empty);
+    }
+
+    const canModerate = EnumHelper.roleAtLeast(this.user.role, Roles.FAMILY_ADMIN);
 
     for (const comment of comments) {
       const item = document.createElement('div');
       item.className = 'comment';
-      const name = document.createElement('b');
-      name.textContent = `${this.#nameOf(comment.user_id)}: `;
-      item.appendChild(name);
 
-      if (String(comment.comment_id) === String(this.editingCommentId)) {
+      const meta = document.createElement('div');
+      meta.className = 'comment-head';
+
+      const name = document.createElement('span');
+      name.className = 'comment-author';
+      name.textContent = this.#nameOf(comment.user_id);
+      meta.appendChild(name);
+
+      if (this.#isEdited(comment)) {
+        meta.appendChild(this.#editedLabel(comment.updated_at));
+      }
+
+      if (canModerate && Number(comment.report_count) > 0) {
+        const badge = document.createElement('span');
+        badge.className = 'badge warn';
+        badge.textContent = `Bị báo cáo ${comment.report_count}`;
+        meta.appendChild(badge);
+      }
+
+      const isEditing = String(comment.comment_id) === String(this.editingCommentId);
+
+      if (!isEditing) {
+        const actions = document.createElement('span');
+        actions.className = 'comment-actions';
+        const isMine = String(comment.user_id) === String(this.user.userId);
+
+        if (isMine) {
+          const edit = document.createElement('button');
+          edit.type = 'button';
+          edit.className = 'btn small secondary';
+          edit.dataset.action = 'edit-comment';
+          edit.dataset.commentId = comment.comment_id;
+          edit.textContent = 'Sửa';
+
+          const remove = document.createElement('button');
+          remove.type = 'button';
+          remove.className = 'btn small secondary';
+          remove.dataset.action = 'delete-comment';
+          remove.dataset.commentId = comment.comment_id;
+          remove.textContent = 'Xóa';
+
+          actions.append(edit, remove);
+        } else if (comment.reported_by_me) {
+          const reported = document.createElement('span');
+          reported.className = 'reported';
+          reported.textContent = 'Đã báo cáo';
+          actions.appendChild(reported);
+        } else {
+          const report = document.createElement('button');
+          report.type = 'button';
+          report.className = 'btn small secondary';
+          report.dataset.action = 'report-comment';
+          report.dataset.commentId = comment.comment_id;
+          report.textContent = 'Báo cáo';
+          actions.appendChild(report);
+        }
+
+        meta.appendChild(actions);
+      }
+
+      item.appendChild(meta);
+
+      if (isEditing) {
         const input = document.createElement('input');
         input.value = comment.content;
         input.maxLength = 5000;
@@ -389,43 +501,140 @@ export class CommunityController {
 
         const row = document.createElement('span');
         row.className = 'row';
+
         const save = document.createElement('button');
         save.type = 'button';
         save.className = 'btn small';
         save.dataset.action = 'save-comment';
         save.dataset.commentId = comment.comment_id;
         save.textContent = 'Lưu';
+
         const cancel = document.createElement('button');
         cancel.type = 'button';
         cancel.className = 'btn small secondary';
         cancel.dataset.action = 'cancel-edit-comment';
         cancel.dataset.commentId = comment.comment_id;
         cancel.textContent = 'Hủy';
+
         row.append(save, cancel);
         item.append(input, row);
       } else {
-        item.appendChild(document.createTextNode(comment.content));
-        if (this.#isEdited(comment)) item.appendChild(this.#editedLabel(comment.updated_at));
-
-        if (String(comment.user_id) === String(this.user.userId)) {
-          const edit = document.createElement('button');
-          edit.type = 'button';
-          edit.className = 'btn small secondary';
-          edit.dataset.action = 'edit-comment';
-          edit.dataset.commentId = comment.comment_id;
-          edit.textContent = 'Sửa';
-          const remove = document.createElement('button');
-          remove.type = 'button';
-          remove.className = 'btn small secondary';
-          remove.dataset.action = 'delete-comment';
-          remove.dataset.commentId = comment.comment_id;
-          remove.textContent = 'Xóa';
-          item.append(edit, remove);
-        }
+        const body = document.createElement('div');
+        body.className = 'comment-body';
+        body.textContent = comment.content;
+        item.appendChild(body);
       }
-      box.appendChild(item);
+
+      if (String(comment.comment_id) === String(this.reportingCommentId)) {
+        item.appendChild(this.#renderReportForm(comment));
+      }
+
+      list.appendChild(item);
     }
+
+    section.appendChild(list);
+    return section;
+  }
+
+  #renderReportForm(comment) {
+    const box = document.createElement('div');
+    box.className = 'report-form';
+
+    const reasonLabel = document.createElement('label');
+    reasonLabel.textContent = 'Lý do báo cáo';
+
+    const reason = document.createElement('select');
+    reason.dataset.reportField = 'reason';
+
+    const placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = '-- Chọn lý do --';
+    reason.appendChild(placeholder);
+
+    for (const value of EnumHelper.values(CommentReportReasons)) {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = EnumHelper.label('CommentReportReasons', value);
+      reason.appendChild(option);
+    }
+
+    const detailsLabel = document.createElement('label');
+    detailsLabel.textContent = 'Mô tả thêm (không bắt buộc)';
+
+    const details = document.createElement('textarea');
+    details.rows = 2;
+    details.maxLength = 1000;
+    details.dataset.reportField = 'details';
+    details.placeholder = 'Ví dụ: bình luận quảng cáo, xúc phạm người khác...';
+
+    const row = document.createElement('p');
+    row.className = 'row';
+
+    const send = document.createElement('button');
+    send.type = 'button';
+    send.className = 'btn small';
+    send.dataset.action = 'submit-report';
+    send.dataset.commentId = comment.comment_id;
+    send.textContent = 'Gửi báo cáo';
+
+    const cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.className = 'btn small secondary';
+    cancel.dataset.action = 'cancel-report';
+    cancel.dataset.commentId = comment.comment_id;
+    cancel.textContent = 'Hủy';
+
+    row.append(send, cancel);
+    box.append(reasonLabel, reason, detailsLabel, details, row);
     return box;
+  }
+
+  async #submitReport(postId, commentId, article, message) {
+    const reason = article.querySelector('[data-report-field="reason"]')?.value;
+    const details = article.querySelector('[data-report-field="details"]')?.value.trim() ?? '';
+
+    if (!reason) {
+      message.textContent = 'Vui lòng chọn lý do báo cáo.';
+      message.classList.add('error');
+      return;
+    }
+
+    message.classList.remove('error');
+    try {
+      await this.service.reportComment(commentId, {
+        reason,
+        details: details || null,
+      });
+      this.#markReported(postId, commentId);
+      this.reportingCommentId = null;
+      this.#replaceArticle(postId);
+      message.textContent = 'Đã gửi báo cáo. Cảm ơn bạn đã giúp giữ bảng tin an toàn.';
+    } catch (error) {
+      if (error?.statusCode === 409) {
+        this.#markReported(postId, commentId);
+        this.reportingCommentId = null;
+        this.#replaceArticle(postId);
+        message.textContent = 'Bạn đã báo cáo bình luận này trước đó.';
+        return;
+      }
+      this.#showError(message, error);
+    }
+  }
+
+  #markReported(postId, commentId) {
+    const detail = this.details.get(postId);
+    if (!detail) return;
+
+    detail.comments = detail.comments.map((item) => {
+      if (String(item.comment_id) !== String(commentId)) return item;
+      const current = Number(item.report_count ?? 0);
+      return {
+        ...item,
+        reported_by_me: true,
+        report_count: item.reported_by_me ? current : Math.max(current + 1, 1),
+      };
+    });
+    this.details.set(postId, detail);
   }
 
   /** Nhãn "đã chỉnh sửa" chỉ hiện khi updated_at lớn hơn created_at. */
@@ -546,7 +755,7 @@ export class CommunityController {
       const detail = this.details.get(postId);
       if (detail) {
         detail.comments = detail.comments.map((item) => (
-          String(item.comment_id) === String(commentId) ? updated : item
+          String(item.comment_id) === String(commentId) ? { ...item, ...updated } : item
         ));
         this.details.set(postId, detail);
       }
