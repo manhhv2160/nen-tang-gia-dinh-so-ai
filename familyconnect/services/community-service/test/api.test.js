@@ -70,7 +70,7 @@ before(async () => {
     const schema = readFileSync(SCHEMA_FILE, 'utf8')
         .replace(/^\uFEFF/, '')
         .replace(/^\s*\\connect.*$/gm, '');
-    await db.query('DROP TABLE IF EXISTS reaction, comment, post CASCADE');
+    await db.query('DROP TABLE IF EXISTS comment_report, reaction, comment, post CASCADE');
     await db.query(schema);
 
     // 2. Service giả: genealogy trả membership, report nhận sự kiện audit.
@@ -255,6 +255,48 @@ test('PATCH /api/comments/:id: chỉ tác giả được sửa, đánh dấu is_
     assert.equal(afterEdit.json.data[0].is_edited, true);
 });
 
+test('POST /api/comments/:id/reports: chặn tự báo cáo, trùng, lưu reason/details', { skip }, async () => {
+    const self = await api('POST', `/api/comments/${commentId}/reports`, {
+        headers: MEMBER2,
+        body: { reason: 'SPAM' },
+    });
+    assert.equal(self.status, 403);
+
+    const outsider = await api('POST', `/api/comments/${commentId}/reports`, {
+        headers: OUTSIDER,
+        body: { reason: 'SPAM' },
+    });
+    assert.equal(outsider.status, 403);
+
+    const badReason = await api('POST', `/api/comments/${commentId}/reports`, {
+        headers: AUTHOR,
+        body: { reason: 'NOT_A_REASON' },
+    });
+    assert.equal(badReason.status, 400);
+    assert.ok(badReason.json.data.fields.reason);
+
+    const created = await api('POST', `/api/comments/${commentId}/reports`, {
+        headers: AUTHOR,
+        body: { reason: 'SPAM', details: 'Quảng cáo trong bình luận' },
+    });
+    assert.equal(created.status, 201);
+    assert.equal(created.json.data.comment_id, String(commentId));
+    assert.equal(created.json.data.reason, 'SPAM');
+    assert.equal(created.json.data.status, 'PENDING');
+
+    const duplicate = await api('POST', `/api/comments/${commentId}/reports`, {
+        headers: AUTHOR,
+        body: { reason: 'HARASSMENT' },
+    });
+    assert.equal(duplicate.status, 409);
+
+    const list = await api('GET', `/api/comments?post_id=${postId}`, { headers: AUTHOR });
+    assert.equal(list.status, 200);
+    const item = list.json.data.find((c) => String(c.comment_id) === String(commentId));
+    assert.equal(item.reported_by_me, true);
+    assert.equal(item.report_count, 1);
+});
+
 test('POST /api/reactions: mỗi người một cảm xúc, thả lại là đổi loại (201 -> 200)', { skip }, async () => {
     const first = await api('POST', '/api/reactions', { body: { post_id: postId, reaction_type: 'LOVE' } });
     assert.equal(first.status, 201);
@@ -345,19 +387,20 @@ test('DELETE /api/posts/:id: chỉ tác giả, xóa kèm bình luận và cảm 
     assert.equal(deleted.json.data, null);
 
     const { rows } = await db.query(
-        `SELECT (SELECT COUNT(*)::int FROM comment WHERE post_id = $1) AS comments,
+        `SELECT (SELECT COUNT(*)::int FROM comment_report) AS reports,
+                (SELECT COUNT(*)::int FROM comment WHERE post_id = $1) AS comments,
                 (SELECT COUNT(*)::int FROM reaction WHERE post_id = $1) AS reactions,
                 (SELECT COUNT(*)::int FROM post WHERE post_id = $1) AS posts`,
         [postId],
     );
-    assert.deepEqual(rows[0], { comments: 0, reactions: 0, posts: 0 });
+    assert.deepEqual(rows[0], { reports: 0, comments: 0, reactions: 0, posts: 0 });
 });
 
 test('mỗi thao tác ghi đều gửi sự kiện audit sang report-service', { skip }, async () => {
     // AuditClient gửi không chờ kết quả, nên đợi một nhịp trước khi kiểm tra.
     await new Promise((resolve) => setTimeout(resolve, 200));
     const actions = auditEvents.map((event) => `${event.action} ${event.entity_type}`);
-    for (const expected of ['CREATE POST', 'UPDATE POST', 'CREATE COMMENT', 'CREATE REACTION', 'DELETE POST']) {
+    for (const expected of ['CREATE POST', 'UPDATE POST', 'CREATE COMMENT', 'CREATE REACTION', 'DELETE POST', 'REPORT COMMENT']) {
         assert.ok(actions.includes(expected), `thiếu sự kiện ${expected} (đã có: ${actions.join(', ')})`);
     }
 });
