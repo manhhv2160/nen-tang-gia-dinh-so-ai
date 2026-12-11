@@ -26,7 +26,31 @@
     </form>
     <p id="relationship-query-message" class="page-message" role="status" aria-live="polite"></p>
     <ol id="relationship-query-path" class="list"></ol>
-
+  </section>
+  <section class="card" id="ai-tools">
+    <h2>Công cụ AI</h2>
+    <div class="form-grid">
+      <div>
+        <h3>Tóm tắt nội dung</h3>
+        <label for="ai-summary-text">Văn bản cần tóm tắt</label>
+        <textarea id="ai-summary-text" rows="4" maxlength="20000" placeholder="Dán nội dung cần tóm tắt..."></textarea>
+        <div class="row">
+          <button id="ai-summary-btn" type="button" class="btn secondary">Tóm tắt</button>
+        </div>
+        <p id="ai-summary-status" class="page-message" role="status" aria-live="polite"></p>
+        <p id="ai-summary-result" class="muted"></p>
+      </div>
+      <div>
+        <h3>Gợi ý liên quan</h3>
+        <label for="ai-recommend-member">Chọn thành viên</label>
+        <select id="ai-recommend-member"><option value="">Chọn thành viên...</option></select>
+        <div class="row">
+          <button id="ai-recommend-btn" type="button" class="btn secondary">Xem gợi ý</button>
+        </div>
+        <p id="ai-recommend-status" class="page-message" role="status" aria-live="polite"></p>
+        <div id="ai-recommend-result"></div>
+      </div>
+    </div>
   </section>
   <section id="tree-management" class="card" hidden>
     <h2>Quản lý cây gia phả</h2>
