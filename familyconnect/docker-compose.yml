@@ -129,7 +129,7 @@ services:
       DATABASE_URL: postgres://heritage_svc:heritage_dev_pw@db:5432/heritage_db
       GENEALOGY_URL: http://genealogy-service:3002
 
-  ai-service:
+    ai-service:
     build:
       context: .
       dockerfile: services/ai-service/Dockerfile
@@ -137,6 +137,12 @@ services:
       PORT: 3006
       GENEALOGY_URL: http://genealogy-service:3002
       HERITAGE_URL: http://heritage-service:3005
+      LLM_PROVIDER: ${LLM_PROVIDER:-none}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-claude-sonnet-4-6}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://api.anthropic.com}
+      LLM_TIMEOUT_MS: ${LLM_TIMEOUT_MS:-20000}
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-local}
 
   report-service:
     build:
