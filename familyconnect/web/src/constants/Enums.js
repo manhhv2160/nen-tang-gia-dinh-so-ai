@@ -61,10 +61,19 @@ export const HeritageTypes = Object.freeze({
   PHOTO: 'PHOTO',
 });
 
+/** Lý do báo cáo bình luận. */
+export const CommentReportReasons = Object.freeze({
+  SPAM: 'SPAM',
+  HARASSMENT: 'HARASSMENT',
+  HATE_SPEECH: 'HATE_SPEECH',
+  FALSE_INFO: 'FALSE_INFO',
+  OTHER: 'OTHER',
+});
+
 /** Tập hợp tất cả enum, tra theo tên nhóm (dùng cho EnumHelper). */
 export const Enums = Object.freeze({
   Roles, Gender, RelationshipTypes, MarriageStatus,
-  PostTypes, ReactionTypes, RsvpStatus, HeritageTypes,
+  PostTypes, ReactionTypes, CommentReportReasons, RsvpStatus, HeritageTypes,
 });
 
 /** Nhãn tiếng Việt để hiển thị trên giao diện. */
@@ -86,6 +95,13 @@ export const Labels = Object.freeze({
     STORY: 'Câu chuyện',
     OUTSTANDING_MEMBER: 'Thành viên tiêu biểu',
     PHOTO: 'Ảnh',
+  },
+    CommentReportReasons: {
+    SPAM: 'Spam / quảng cáo',
+    HARASSMENT: 'Quấy rối / xúc phạm',
+    HATE_SPEECH: 'Ngôn từ thù địch',
+    FALSE_INFO: 'Thông tin sai lệch',
+    OTHER: 'Lý do khác',
   },
 });
 
