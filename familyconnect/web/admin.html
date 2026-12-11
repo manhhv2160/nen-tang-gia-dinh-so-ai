@@ -14,6 +14,13 @@
 
 <section class="card"><h2>Quản lý người dùng</h2>
   <p id="users-notice" class="page-message" role="status" aria-live="polite">Đang tải danh sách người dùng...</p>
+  <div class="toolbar">
+    <div><label for="users-q">Tìm kiếm</label><input id="users-q" type="search" placeholder="Tên hoặc email"></div>
+    <div><label for="users-role">Vai trò</label>
+      <select id="users-role" data-enum="Roles" data-enum-all="Tất cả"></select>
+    </div>
+    <div class="row"><button id="users-search" type="button" class="btn secondary">Tìm kiếm</button></div>
+  </div>
   <div class="table-wrap"><table>
     <thead><tr><th>Mã người dùng</th><th>Họ tên</th><th>Email</th><th>Vai trò</th><th>Thao tác</th></tr></thead>
     <tbody id="users-body"></tbody>
@@ -22,6 +29,12 @@
 
 <section class="card"><h2>Dòng họ</h2>
   <p id="families-notice" class="page-message" role="status" aria-live="polite">Đang tải danh sách dòng họ...</p>
+  <form id="family-create-form" class="form-grid">
+    <div><label for="family-name">Tên dòng họ</label><input id="family-name" name="family_name" required maxlength="120" placeholder="VD: Dòng họ Nguyễn"></div>
+    <div><label for="family-origin">Nơi khởi nguồn</label><input id="family-origin" name="origin_place" maxlength="255" placeholder="VD: Long An"></div>
+    <div><label for="family-description">Mô tả</label><input id="family-description" name="description" maxlength="500" placeholder="Thông tin ngắn về dòng họ"></div>
+    <div class="row" style="align-self:end"><button type="submit" class="btn">Tạo dòng họ</button></div>
+  </form>
   <div class="table-wrap"><table>
     <thead><tr><th>Mã dòng họ</th><th>Tên dòng họ</th><th>Nơi khởi nguồn</th><th>Mô tả</th><th></th></tr></thead>
     <tbody id="families-body"></tbody>
@@ -30,7 +43,8 @@
 
 <section class="grid">
   <div class="card"><h2>Chờ xác minh thành viên (Tài khoản Khách)</h2>
-    <ul class="list" id="pending-users-list"><li class="muted">Đang tải...</li></ul>
+    <p id="pending-notice" class="page-message" role="status" aria-live="polite"></p>
+    <ul class="list" id="pending-list"><li class="muted">Đang tải...</li></ul>
   </div>
   <div class="card"><h2>Kiểm duyệt nội dung</h2>
     <ul class="list"><li class="muted">Chức năng kiểm duyệt báo cáo sẽ được bổ sung khi có API báo cáo nội dung.</li></ul>
@@ -42,9 +56,10 @@
 
 <section class="card"><h2>Nhật ký hệ thống</h2>
   <p id="audit-notice" class="page-message" role="status" aria-live="polite">Đang tải nhật ký...</p>
+  <p id="audit-summary" class="page-message" role="status" aria-live="polite"></p>
   <div class="toolbar">
     <div><label for="audit-family-id">Mã dòng họ</label><input id="audit-family-id" type="text" placeholder="VD: 1"></div>
-    <div><label for="audit-user-id">Mã người dùng</label><input id="audit-user-id" type="text" placeholder="VD: 5"></div>
+    <div><label for="audit-user">Mã người dùng</label><input id="audit-user" type="text" placeholder="VD: 5"></div>
     <div><label for="audit-action">Hành động</label>
       <select id="audit-action">
         <option value="">Tất cả</option>
@@ -57,8 +72,8 @@
         <option value="VERIFY">Xác minh</option>
       </select>
     </div>
-    <div><label for="audit-entity-type">Đối tượng</label>
-      <select id="audit-entity-type">
+    <div><label for="audit-entity">Đối tượng</label>
+      <select id="audit-entity">
         <option value="">Tất cả</option>
         <option value="USER">Tài khoản</option>
         <option value="FAMILY">Dòng họ</option>
@@ -85,9 +100,7 @@
     <thead><tr><th>Thời gian</th><th>Mã người dùng</th><th>Hành động</th><th>Đối tượng</th><th>Mã dòng họ</th></tr></thead>
     <tbody id="audit-body"></tbody>
   </table></div>
-  <div class="row">
-    <button id="audit-more" type="button" class="btn secondary" hidden>Tải thêm</button>
-  </div>
+  <nav id="audit-pagination" class="pagination" aria-label="Phân trang nhật ký hệ thống"></nav>
 </section>
 
 <section class="card"><h2>Cấu hình hệ thống</h2>
@@ -101,8 +114,9 @@
 </div>
 <script type="module" src="src/components/Layout.js"></script>
 <script type="module" src="src/components/EnumBinder.js"></script>
-<script type="module" src="src/controllers/AdminUsersController.js"></script>
-<script type="module" src="src/controllers/AdminFamiliesController.js"></script>
-<script type="module" src="src/controllers/AdminAuditController.js"></script>
+<script type="module">
+  import { AdminController } from './src/controllers/AdminController.js';
+  new AdminController().init();
+</script>
 </body>
 </html>

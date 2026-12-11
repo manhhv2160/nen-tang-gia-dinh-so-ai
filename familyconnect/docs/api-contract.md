@@ -250,7 +250,7 @@ Trong service này, "Thành viên" nghĩa là FAMILY_MEMBER trở lên; nếu re
 | `GET /dashboard/stats` | Thành viên | `family_id`* (SYSTEM_ADMIN bỏ trống để lấy toàn hệ thống) | 200 `{ generated_at, partial, unavailable_services, users, genealogy, community, events, heritage }`. Mỗi khối là số liệu của service tương ứng ở mục 6; `users` chỉ có với SYSTEM_ADMIN. Nếu một service lỗi thì khối đó là null, `partial` là true và tên service nằm trong `unavailable_services` | 400, 403 |
 | `GET /dashboard/activity` | Thành viên | `family_id`*; SYSTEM_ADMIN có thể bỏ trống để xem toàn hệ thống. `limit` (mặc định 20, tối đa 50) | 200 danh sách `{ activity_type, user_id, entity_id, family_id, created_at }`, mới nhất trước. `activity_type` là POST_CREATED, COMMENT_CREATED, EVENT_CREATED, RSVP_UPDATED hoặc HERITAGE_ADDED | 400, 403 |
 | `GET /reports/family-summary` | Quản trị dòng họ | `family_id`* | 200 báo cáo tổng hợp: thống kê của dòng họ, 10 sự kiện sắp tới, số thành viên theo thế hệ. Frontend xuất CSV hoặc PDF từ dữ liệu này | 400, 403 |
-| `GET /audit-logs` | Quản trị hệ thống | Lọc `user_id`, `action`, `entity_type`, `entity_id`, `from`, `to` (so với `created_at`). Sort `created_at`; mặc định `-created_at` | 200 `AuditLog[]` | 401, 403 |
+| `GET /audit-logs` | Quản trị hệ thống | Lọc `user_id`, `action`, `entity_type`, `entity_id`, `family_id`, `from`, `to` (so với `created_at`); `limit` (mặc định 50, tối đa 200), `offset` (mặc định 0). Sort `created_at`; mặc định `-created_at` | 200 `AuditLog[]`; `X-Total-Count` là tổng số bản ghi khớp bộ lọc | 401, 403 |
 
 ## 6. Endpoint nội bộ
 

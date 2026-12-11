@@ -12,6 +12,10 @@ export const GenealogyClient = {
     callService(config.genealogyUrl, '/internal/relation-query', opts(user, { query: { from_member_id: from, to_member_id: to } })),
   searchMembers: (q, familyIds, limit, user) =>
     callService(config.genealogyUrl, '/internal/members/search', opts(user, { query: { q, family_ids: familyIds.join(','), limit } })),
+  listFamilyMembers: (familyId, limit, user) =>
+    callService(config.genealogyUrl, '/internal/members/by-family', opts(user, { query: { family_id: familyId, limit } })),
+  stats: (familyId, user) =>
+    callService(config.genealogyUrl, '/internal/stats', opts(user, { query: { family_id: familyId } })),
 };
 
 // Dòng họ của người dùng (hỏi genealogy)

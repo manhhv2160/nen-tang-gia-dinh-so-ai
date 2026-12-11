@@ -13,6 +13,7 @@ export const ErrorCodes = Object.freeze({
   RATE_LIMITED: 'RATE_LIMITED',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
   SERVICE_UNAVAILABLE: 'SERVICE_UNAVAILABLE',
+  AI_UNAVAILABLE: 'AI_UNAVAILABLE',
   GATEWAY_TIMEOUT: 'GATEWAY_TIMEOUT',
 });
 
@@ -64,6 +65,10 @@ export class AppError extends Error {
   /** Service được gọi sập, trả sai định dạng hoặc trả lỗi 5xx. */
   static serviceUnavailable(message = 'Service unavailable') {
     return new AppError(502, ErrorCodes.SERVICE_UNAVAILABLE, message);
+  }
+
+  static aiUnavailable(message = 'AI provider unavailable') {
+    return new AppError(503, ErrorCodes.AI_UNAVAILABLE, message);
   }
 
   /** Service được gọi không trả lời kịp. */

@@ -55,6 +55,20 @@ export async function search(query, familyIds) {
     return result.rows;
 }
 
+export async function listForFamily(familyId, limit = 100) {
+    const safeLimit = Math.min(Math.max(Number(limit) || 100, 1), 200);
+    const result = await pool.query(
+        `SELECT member_id, family_id, branch_id, full_name, gender, date_of_birth,
+                date_of_death, generation, occupation, education, address, bio, is_verified
+         FROM member
+         WHERE family_id = $1
+         ORDER BY generation NULLS LAST, full_name, member_id
+         LIMIT $2`,
+        [familyId, safeLimit],
+    );
+    return result.rows;
+}
+
 export async function listMembershipsByUserId(userId) {
     const result = await pool.query(
         `SELECT family_id, member_id, is_verified

@@ -34,6 +34,8 @@ export class ApiClient {
   }
 
   get(path, options) { return this.request('GET', path, options); }
+  /** Trả về { items, total } từ data và header X-Total-Count của API danh sách. */
+  getList(path, options) { return this.request('GET', path, { ...options, includeTotal: true }); }
   post(path, body, options) { return this.request('POST', path, { ...options, body }); }
   patch(path, body, options) { return this.request('PATCH', path, { ...options, body }); }
   delete(path, options) { return this.request('DELETE', path, options); }
@@ -41,10 +43,10 @@ export class ApiClient {
   /**
    * @param {string} method
    * @param {string} path  Ví dụ '/members' hoặc '/members/12'
-   * @param {{ body?: object, query?: object, auth?: boolean }} options
-   *        auth=false cho các API không cần đăng nhập (ví dụ đăng nhập, đăng ký).
+   * @param {{ body?: object, query?: object, auth?: boolean, includeTotal?: boolean }} options
+   *        auth=false cho API công khai; includeTotal=true trả thêm tổng bản ghi từ X-Total-Count.
    */
-  async request(method, path, { body, query, auth = true } = {}) {
+  async request(method, path, { body, query, auth = true, includeTotal = false } = {}) {
     const token = auth ? StorageHelper.getToken() : null;
     const headers = { Accept: 'application/json' };
     if (token) headers.Authorization = `Bearer ${token}`;
@@ -79,6 +81,14 @@ export class ApiClient {
     if (!payload.success || !res.ok) {
       if (res.status === 401 && token) this.onUnauthorized();
       throw new ApiError(payload.status_code ?? res.status, payload.message ?? 'Đã xảy ra lỗi', payload.data ?? null);
+    }
+    if (includeTotal) {
+      const totalHeader = res.headers.get('X-Total-Count');
+      const total = totalHeader === null ? payload.data?.length ?? 0 : Number(totalHeader);
+      if (!Number.isSafeInteger(total) || total < 0) {
+        throw new ApiError(res.status, 'Phản hồi tổng số bản ghi không hợp lệ');
+      }
+      return { items: payload.data, total };
     }
     return payload.data;
   }

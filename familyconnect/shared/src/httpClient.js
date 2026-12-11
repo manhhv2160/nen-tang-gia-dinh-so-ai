@@ -63,7 +63,18 @@ export async function callService(baseUrl, path, options = {}) {
     }
     if (!payload.success) {
       const code = payload.status_code >= 500 ? 502 : payload.status_code;
-      throw new AppError(code, payload.message, payload.data);
+      const errorCode = code === 502 ? 'SERVICE_UNAVAILABLE' : (payload.data?.code ?? (
+        code === 400 ? 'VALIDATION_ERROR'
+          : code === 401 ? 'UNAUTHENTICATED'
+          : code === 403 ? 'FORBIDDEN'
+          : code === 404 ? 'NOT_FOUND'
+          : code === 409 ? 'CONFLICT'
+          : code === 413 ? 'PAYLOAD_TOO_LARGE'
+          : code === 429 ? 'RATE_LIMITED'
+          : code === 504 ? 'GATEWAY_TIMEOUT'
+          : 'INTERNAL_ERROR'
+      ));
+      throw new AppError(code, errorCode, payload.message, payload.data?.fields);
     }
     return payload.data;
   } catch (err) {

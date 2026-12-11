@@ -18,6 +18,17 @@ h1,h2,h3{margin:0}
 /* components */
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px;box-shadow:0 3px 12px rgba(37,84,59,.05)}
 .card h2{font-size:16px;margin-bottom:12px}
+.record-card{display:flex;flex-direction:column;min-width:0}
+.record-card h2{font-size:17px;overflow-wrap:anywhere}
+.record-card>p{margin:8px 0}
+.record-card>.badge{align-self:flex-start;margin:0 0 4px}
+.record-content{white-space:pre-wrap;overflow-wrap:anywhere}
+.record-media{display:grid;height:190px;place-items:center;overflow:hidden;margin:8px 0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.record-media img{width:100%;height:100%;object-fit:contain}
+.record-media-placeholder{margin:0;color:var(--muted);font-size:13px}
+.record-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:auto;padding-top:14px;border-top:1px solid var(--line)}
+.record-action-group{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.record-actions .btn{min-height:40px;padding:8px 14px;white-space:normal}
 .stat b{display:block;font-size:26px}.stat span,.muted{color:var(--muted);font-size:13px}
 .table-wrap{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:14px}
@@ -34,6 +45,8 @@ label{display:block;margin-bottom:4px;font-size:13px;color:var(--muted)}
 .form-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-bottom:12px}
 .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:16px}
 .toolbar>div{flex:1;min-width:150px}
+.pagination{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.pagination .btn[aria-current=page]{background:var(--brand);color:var(--on)}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;background:var(--line);color:var(--text)}
 .badge.ok{background:#dcfce7;color:#166534}.badge.warn{background:#fef3c7;color:#92400e}

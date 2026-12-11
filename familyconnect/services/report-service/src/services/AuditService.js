@@ -38,12 +38,15 @@ export const AuditService = {
     }
     const limit = Math.min(Math.max(Number(query.limit) || 50, 1), MAX_LIMIT);
     const offset = Math.max(Number(query.offset) || 0, 0);
-    const rows = await AuditLogRepository.find(filters, {
-      order: sort === 'created_at' ? 'ASC' : 'DESC',
-      limit,
-      offset,
-    });
-    return rows.map(AuditLog.fromRow);
+    const [rows, total] = await Promise.all([
+      AuditLogRepository.find(filters, {
+        order: sort === 'created_at' ? 'ASC' : 'DESC',
+        limit,
+        offset,
+      }),
+      AuditLogRepository.count(filters),
+    ]);
+    return { rows: rows.map(AuditLog.fromRow), total };
   },
 
   /** GET /internal/stats: số liệu nhật ký cho dashboard; family_id tùy chọn. */

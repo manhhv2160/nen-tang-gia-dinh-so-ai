@@ -12,7 +12,8 @@ export const AuditController = {
 
   // GET /audit-logs (SYSTEM_ADMIN)
   async list(req, res) {
-    ApiResponse.ok(res, await AuditService.list(req.query));
+    const { rows, total } = await AuditService.list(req.query);
+    ApiResponse.list(res, rows, total);
   },
 
   // GET /internal/stats

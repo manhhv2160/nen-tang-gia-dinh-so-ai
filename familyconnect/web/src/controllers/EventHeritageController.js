@@ -33,8 +33,8 @@ function el(tag, text, cls) {
     return node;
 }
 
-function button(text, fn) {
-    const b = el('button', text, 'btn');
+function button(text, fn, cls = 'btn') {
+    const b = el('button', text, cls);
     b.type = 'button';
     b.addEventListener('click', () => run(fn));
     return b;
@@ -377,13 +377,16 @@ async function refresh() {
 
     const rows = await service.list(family);
     for (const row of rows) {
-        const card = el('article', '', 'card');
+        const card = el('article', '', 'card record-card');
         card.append(el('h2', row.title));
+        const actions = el('div', '', 'record-actions');
+        const responseActions = el('div', '', 'record-action-group');
+        const utilityActions = el('div', '', 'record-action-group');
 
         if (eventPage) {
             card.append(
-                el('p', new Date(row.start_time).toLocaleString('vi-VN') + ' · ' + (row.location ?? '')),
-                el('p', row.description)
+                el('p', new Date(row.start_time).toLocaleString('vi-VN') + ' · ' + (row.location ?? ''), 'muted'),
+                el('p', row.description, 'record-content')
             );
             const counts = el(
                 'p',
@@ -394,9 +397,9 @@ async function refresh() {
             );
             card.append(counts);
 
-            const actions = el('div', '', 'row');
             for (const status of ['ATTENDING', 'MAYBE', 'DECLINED']) {
-                actions.append(
+                const selected = row.my_rsvp === status;
+                responseActions.append(
                     button(labels[status] + (row.my_rsvp === status ? ' ✓' : ''), async () => {
                         await service.rsvp(row.event_id, status);
                         await refresh();
@@ -404,37 +407,35 @@ async function refresh() {
                         if (activeParticipantsEvent === row.event_id) {
                             await refreshParticipants(row.event_id, row.title);
                         }
-                    })
+                    }, selected ? 'btn' : 'btn secondary')
                 );
             }
 
-            actions.append(
+            utilityActions.append(
                 button('Người tham gia', async () => {
                     activeParticipantsEvent = row.event_id;
                     await refreshParticipants(row.event_id, row.title);
-                })
+                }, 'btn secondary')
             );
 
-            actions.append(
+            utilityActions.append(
                 button('Album ảnh', async () => {
                     await openAlbum(row);
-                })
+                }, 'btn secondary')
             );
-
-            card.append(actions);
         } else {
-            card.append(el('p', labels[row.heritage_type], 'badge'), el('p', row.content));
+            card.append(
+                el('p', labels[row.heritage_type], 'badge'),
+                el('p', row.content, 'record-content')
+            );
 
             if (row.file_url) {
                 if (/\.(jpg|jpeg|png|webp|gif)(\?.*)?$/i.test(row.file_url)) {
                     const img = document.createElement('img');
-                    img.style.maxWidth = '100%';
-                    img.style.maxHeight = '250px';
-                    img.style.objectFit = 'contain';
-                    img.style.borderRadius = '8px';
+                    const media = el('div', '', 'record-media');
                     img.alt = row.title;
-
-                    card.append(img);
+                    media.append(img);
+                    card.append(media);
 
                     service.download(row.file_url)
                         .then(blob => {
@@ -444,12 +445,12 @@ async function refresh() {
                             img.src = url;
                         })
                         .catch(err => {
-                            img.replaceWith(el('p', 'Không thể hiển thị ảnh'));
+                            media.replaceChildren(el('p', 'Không thể hiển thị ảnh', 'record-media-placeholder'));
                             console.error(err);
                         });
                 }
 
-                card.append(
+                utilityActions.append(
                     button('Tải tài liệu', async () => {
                         const blob = await service.download(row.file_url);
                         const url = URL.createObjectURL(blob);
@@ -458,7 +459,7 @@ async function refresh() {
                         link.download = row.file_url.split('/').pop().split('?')[0];
                         link.click();
                         setTimeout(() => URL.revokeObjectURL(url), 1000);
-                    })
+                    }, 'btn')
                 );
             }
         }
@@ -466,28 +467,29 @@ async function refresh() {
         const own = String(row.user_id) === String(user.user_id ?? user.userId ?? user.id);
         const system = user.role === 'SYSTEM_ADMIN';
         if (own || system) {
-            card.append(button('Sửa', () => edit(row)));
+            utilityActions.append(button('Sửa', () => edit(row), 'btn secondary'));
         }
         if (own || system || user.role === 'FAMILY_ADMIN') {
-            card.append(
-                button('Xóa', async () => {
-                    if (confirm('Xóa bản ghi này?')) {
-                        const recordId = eventPage ? row.event_id : row.heritage_id;
-                        await service.remove(recordId);
+            utilityActions.append(button('Xóa', async () => {
+                if (confirm('Xóa bản ghi này?')) {
+                    const recordId = eventPage ? row.event_id : row.heritage_id;
+                    await service.remove(recordId);
 
-                        if (eventPage && activeAlbumEvent === row.event_id) {
-                            closeAlbum();
-                        }
-                        if (eventPage && activeParticipantsEvent === row.event_id) {
-                            hideParticipants();
-                        }
-
-                        await refresh();
+                    if (eventPage && activeAlbumEvent === row.event_id) {
+                        closeAlbum();
                     }
-                })
-            );
+                    if (eventPage && activeParticipantsEvent === row.event_id) {
+                        hideParticipants();
+                    }
+
+                    await refresh();
+                }
+            }, 'btn danger'));
         }
 
+        if (responseActions.children.length) actions.append(responseActions);
+        if (utilityActions.children.length) actions.append(utilityActions);
+        if (actions.children.length) card.append(actions);
         list.append(card);
     }
 

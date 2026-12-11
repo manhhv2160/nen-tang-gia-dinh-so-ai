@@ -6,27 +6,6 @@ import { GraphTreeParser } from '../utils/GraphTreeParser.js';
 import { EnumBinder } from '../components/EnumBinder.js';
 import { AuthGuard } from '../components/AuthGuard.js';
 
-const RELATION_LABELS = Object.freeze({
-  SELF: 'cùng một người',
-  SPOUSE: 'vợ/chồng',
-  PARENT: 'cha/mẹ',
-  CHILD: 'con',
-  SIBLING: 'anh/chị/em',
-  GRANDPARENT: 'ông/bà',
-  GRANDCHILD: 'cháu',
-  UNCLE_AUNT: 'cô/chú/bác/cậu/dì',
-  NIECE_NEPHEW: 'cháu gọi bằng cô/chú/bác/cậu/dì',
-  COUSIN: 'anh/chị/em họ',
-  OTHER: 'có quan hệ họ hàng',
-  NONE: 'không tìm thấy quan hệ',
-});
-
-const PATH_STEP_LABELS = Object.freeze({
-  PARENT: 'là con của',
-  CHILD: 'là cha/mẹ của',
-  SPOUSE: 'là vợ/chồng của',
-});
-
 export class GenealogyController {
   constructor(service = new GenealogyService()) {
     this.service = service;
@@ -104,8 +83,6 @@ export class GenealogyController {
         await this.#loadTree(branchSelect, message);
       });
       branchSelect.addEventListener('change', () => this.#loadTree(branchSelect, message));
-      document.getElementById('relationship-query-form')
-        .addEventListener('submit', (event) => this.#queryRelationship(event));
       document.getElementById('q').addEventListener('input', () => this.#searchTree());
       document.getElementById('zoom-in').addEventListener('click', () => this.#zoom(0.1));
       document.getElementById('zoom-out').addEventListener('click', () => this.#zoom(-0.1));
@@ -158,63 +135,6 @@ export class GenealogyController {
     select.replaceChildren(this.#option('', placeholder));
     for (const member of this.members) {
       select.appendChild(this.#option(member.member_id, member.full_name));
-    }
-  }
-
-  #populateRelationshipQueryMembers() {
-    const fromSelect = document.getElementById('relation-from');
-    const toSelect = document.getElementById('relation-to');
-    const previousFrom = fromSelect.value;
-    const previousTo = toSelect.value;
-    this.#populateMemberSelect(fromSelect, 'Chọn thành viên');
-    this.#populateMemberSelect(toSelect, 'Chọn thành viên');
-    const memberIds = this.members.map((member) => member.member_id);
-    fromSelect.value = memberIds.includes(previousFrom) ? previousFrom : (memberIds[0] ?? '');
-    toSelect.value = memberIds.includes(previousTo)
-      ? previousTo
-      : (memberIds.find((memberId) => memberId !== fromSelect.value) ?? memberIds[0] ?? '');
-    document.getElementById('relationship-query-form').querySelector('[type="submit"]').disabled =
-      this.members.length === 0;
-  }
-
-  async #queryRelationship(event) {
-    event.preventDefault();
-    const fromId = document.getElementById('relation-from').value;
-    const toId = document.getElementById('relation-to').value;
-    const message = document.getElementById('relationship-query-message');
-    const pathList = document.getElementById('relationship-query-path');
-    const submit = event.currentTarget.querySelector('[type="submit"]');
-    if (!fromId || !toId) return;
-    submit.disabled = true;
-    message.classList.remove('error');
-    message.textContent = 'Đang tra cứu mối quan hệ...';
-    pathList.replaceChildren();
-    try {
-      const result = await this.service.queryRelationship(fromId, toId);
-      if (!result || !Array.isArray(result.path)) {
-        throw new TypeError('Phản hồi truy vấn quan hệ không hợp lệ');
-      }
-      const fromName = this.#memberName(fromId);
-      const toName = this.#memberName(toId);
-      message.textContent = `${fromName} và ${toName}: ${RELATION_LABELS[result.relation] ?? result.relation}.`;
-      if (result.relation !== 'NONE' && result.relation !== 'SELF') {
-        const start = document.createElement('li');
-        start.textContent = fromName;
-        pathList.appendChild(start);
-        let currentName = fromName;
-        for (const step of result.path) {
-          const item = document.createElement('li');
-          const nextName = this.#memberName(step.member_id);
-          item.textContent = `${currentName} ${PATH_STEP_LABELS[step.step] ?? step.step} ${nextName}`;
-          pathList.appendChild(item);
-          currentName = nextName;
-        }
-      }
-    } catch (error) {
-      message.textContent = error.message;
-      message.classList.add('error');
-    } finally {
-      submit.disabled = this.members.length === 0;
     }
   }
 
@@ -618,9 +538,6 @@ export class GenealogyController {
     branchSelect.disabled = true;
     document.getElementById('tree-content').replaceChildren();
     document.getElementById('member-detail').replaceChildren();
-    document.getElementById('relationship-query-message').textContent = '';
-    document.getElementById('relationship-query-message').classList.remove('error');
-    document.getElementById('relationship-query-path').replaceChildren();
     try {
       const [branches, graph, profiles, fullGraph] = await Promise.all([
         this.service.listBranches(this.familyId),
@@ -642,7 +559,6 @@ export class GenealogyController {
       this.branches = branches;
       this.edges = fullGraph?.edges ?? graph.edges;
       this.members = profiles.map((profile) => new MemberProfile(profile));
-      this.#populateRelationshipQueryMembers();
       this.#populateBranches(branchSelect);
       const profileById = new Map(profiles.map((profile) => [String(profile.member_id), profile]));
       graph.nodes = graph.nodes.map((node) => ({ ...profileById.get(String(node.member_id)), ...node }));

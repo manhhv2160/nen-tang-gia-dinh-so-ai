@@ -9,11 +9,11 @@ export const LlmProvider = {
 
   /** messages: [{ role: 'user' | 'assistant', content }]; trả chuỗi trả lời. */
   async complete({ system, messages, maxTokens = 1000 }) {
-    if (!LlmProvider.isEnabled()) throw new AppError(503, ErrorCodes.SERVICE_UNAVAILABLE, 'Language model is not configured');
+    if (!LlmProvider.isEnabled()) throw new AppError(503, ErrorCodes.AI_UNAVAILABLE, 'Language model is not configured');
     if (config.llm.provider !== 'anthropic') {
-      throw new AppError(503, ErrorCodes.SERVICE_UNAVAILABLE, `LLM provider '${config.llm.provider}' is not supported`);
+      throw new AppError(503, ErrorCodes.AI_UNAVAILABLE, `LLM provider '${config.llm.provider}' is not supported`);
     }
-    if (!config.llm.apiKey) throw new AppError(503, ErrorCodes.SERVICE_UNAVAILABLE, 'LLM_API_KEY is missing');
+    if (!config.llm.apiKey) throw new AppError(503, ErrorCodes.AI_UNAVAILABLE, 'LLM_API_KEY is missing');
 
     let res;
     try {
@@ -28,12 +28,12 @@ export const LlmProvider = {
         signal: AbortSignal.timeout(config.llm.timeoutMs),
       });
     } catch {
-      throw new AppError(503, ErrorCodes.SERVICE_UNAVAILABLE, 'Cannot reach the language model');
+      throw new AppError(503, ErrorCodes.AI_UNAVAILABLE, 'Cannot reach the language model');
     }
     const payload = await res.json().catch(() => null);
-    if (!res.ok) throw new AppError(503, ErrorCodes.SERVICE_UNAVAILABLE, 'The language model returned an error');
+    if (!res.ok) throw new AppError(503, ErrorCodes.AI_UNAVAILABLE, 'The language model returned an error');
     const text = (payload?.content ?? []).filter((b) => b.type === 'text').map((b) => b.text).join('').trim();
-    if (!text) throw new AppError(503, ErrorCodes.SERVICE_UNAVAILABLE, 'The language model returned no content');
+    if (!text) throw new AppError(503, ErrorCodes.AI_UNAVAILABLE, 'The language model returned no content');
     return text;
   },
 };

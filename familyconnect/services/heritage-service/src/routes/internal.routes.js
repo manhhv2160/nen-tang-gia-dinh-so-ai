@@ -44,5 +44,19 @@ router.get('/heritages/search', async (req, res) => {
     return send(res, rows);
 });
 
+router.get('/heritages/by-family', async (req, res) => {
+    const familyId = id(req.query.family_id, 'family_id');
+    const [limit] = pagination({ limit: req.query.limit || '50', offset: '0' });
+    const { rows } = await db.query(
+        `SELECT heritage_id, family_id, heritage_type, title, content, file_url, created_at
+         FROM heritage
+         WHERE family_id = $1
+         ORDER BY created_at DESC, heritage_id DESC
+         LIMIT $2`,
+        [familyId, limit]
+    );
+    return send(res, rows);
+});
+
 router.get('/stats',async(req,res)=>{const args=req.query.family_id?[id(req.query.family_id,'family_id')]:[];const {rows}=await db.query('SELECT heritage_type,count(*)::int count FROM heritage'+(args.length?' WHERE family_id=$1':'')+' GROUP BY heritage_type',args);send(res,{heritage_count:rows.reduce((n,r)=>n+r.count,0),heritage_by_type:{HISTORICAL_DOC:0,STORY:0,OUTSTANDING_MEMBER:0,PHOTO:0,...Object.fromEntries(rows.map(x=>[x.heritage_type,x.count]))}});});
 export default router;

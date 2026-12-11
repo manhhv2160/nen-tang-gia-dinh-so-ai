@@ -34,6 +34,13 @@ export async function searchMembers(req, res) {
     return ApiResponse.ok(res, members);
 }
 
+export async function listFamilyMembers(req, res) {
+    const familyId = parseId(req.query.family_id, 'family_id');
+    const limit = Math.min(Math.max(Number(req.query.limit) || 100, 1), 200);
+    const members = await MemberRepository.listForFamily(familyId, limit);
+    return ApiResponse.ok(res, members);
+}
+
 export async function relationQuery(req, res) {
     const data = await RelationshipQueryService.query(
         req.query.from_member_id,

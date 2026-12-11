@@ -17,41 +17,6 @@
     <div><label for="q">Tìm thành viên</label><input id="q" type="search" placeholder="Nhập tên..."></div>
   </div>
   <p id="tree-message" class="page-message" role="status" aria-live="polite"></p>
-  <section class="card">
-    <h2>Tra cứu mối quan hệ</h2>
-    <form id="relationship-query-form" class="toolbar">
-      <div><label for="relation-from">Thành viên thứ nhất</label><select id="relation-from" required></select></div>
-      <div><label for="relation-to">Thành viên thứ hai</label><select id="relation-to" required></select></div>
-      <button type="submit" class="btn">Tra cứu</button>
-    </form>
-    <p id="relationship-query-message" class="page-message" role="status" aria-live="polite"></p>
-    <ol id="relationship-query-path" class="list"></ol>
-  </section>
-  <section class="card" id="ai-tools">
-    <h2>Công cụ AI</h2>
-    <div class="form-grid">
-      <div>
-        <h3>Tóm tắt nội dung</h3>
-        <label for="ai-summary-text">Văn bản cần tóm tắt</label>
-        <textarea id="ai-summary-text" rows="4" maxlength="20000" placeholder="Dán nội dung cần tóm tắt..."></textarea>
-        <div class="row">
-          <button id="ai-summary-btn" type="button" class="btn secondary">Tóm tắt</button>
-        </div>
-        <p id="ai-summary-status" class="page-message" role="status" aria-live="polite"></p>
-        <p id="ai-summary-result" class="muted"></p>
-      </div>
-      <div>
-        <h3>Gợi ý liên quan</h3>
-        <label for="ai-recommend-member">Chọn thành viên</label>
-        <select id="ai-recommend-member"><option value="">Chọn thành viên...</option></select>
-        <div class="row">
-          <button id="ai-recommend-btn" type="button" class="btn secondary">Xem gợi ý</button>
-        </div>
-        <p id="ai-recommend-status" class="page-message" role="status" aria-live="polite"></p>
-        <div id="ai-recommend-result"></div>
-      </div>
-    </div>
-  </section>
   <section id="tree-management" class="card" hidden>
     <h2>Quản lý cây gia phả</h2>
     <p id="tree-management-message" class="page-message" role="status" aria-live="polite"></p>
@@ -138,12 +103,12 @@
     <header class="ai-chat-header">
       <div>
         <h2 id="ai-chat-heading">Trợ lý AI</h2>
-        <p>Hỏi về gia phả hoặc mối quan hệ</p>
+        <p>Hỏi tự do về thành viên, thế hệ, nghề nghiệp hoặc quan hệ</p>
       </div>
       <button id="ai-chat-close" type="button" class="ai-chat-close" aria-label="Đóng cửa sổ chat">Đóng</button>
     </header>
     <div id="ai-chat-messages" class="ai-chat-messages" role="log" aria-live="polite" aria-relevant="additions text">
-      <div class="ai-chat-message ai-chat-message-assistant">Xin chào! Bạn có thể hỏi về dòng họ hoặc hỏi “A là gì của B?”.</div>
+      <div class="ai-chat-message ai-chat-message-assistant">Xin chào! Hãy hỏi “Chi tiết về Nguyễn Văn Hùng”, “Dòng họ có bao nhiêu thành viên?” hoặc “A là gì của B?”.</div>
     </div>
     <form id="ai-chat-form" class="ai-chat-form">
       <label class="sr-only" for="ai-q">Nhập câu hỏi</label>

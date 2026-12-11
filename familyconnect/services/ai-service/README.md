@@ -26,8 +26,12 @@ Không đọc bảng của service khác và không có khóa ngoại sang servi
 - heritage (tra cứu di sản theo `family_ids`)
 
 ## Danh sách việc
-- [ ] Model và bảng trong `db/init`
-- [ ] Repository, Service, Controller, Route
-- [ ] Endpoint `/internal` và `GET /health`
-- [ ] Phân quyền theo header `X-User-Role` (xem docs/conventions.md)
-- [ ] Cập nhật bảng endpoint trong README này và docs/api-contract.md
+- [x] Model và bảng trong `db/init` (không có schema riêng)
+- [x] Repository, Service, Controller, Route
+- [x] Endpoint `GET /health` và `GET /metrics`
+- [x] Phân quyền theo header `X-User-Role` (xem docs/conventions.md)
+- [x] Cập nhật bảng endpoint trong README này và docs/api-contract.md
+
+## Hỏi đáp tự do
+
+Trợ lý có thể trả lời câu hỏi bằng dữ liệu thực của dòng họ: số thành viên, danh sách theo thế hệ/gioi tính, thông tin nghề nghiệp/địa chỉ, tư liệu di sản và giải thích quan hệ. Dữ liệu được lấy qua các endpoint nội bộ của genealogy-service và heritage-service; không truy cập trực tiếp database của service khác.
