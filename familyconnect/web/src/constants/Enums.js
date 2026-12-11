@@ -76,6 +76,14 @@ export const Enums = Object.freeze({
   PostTypes, ReactionTypes, CommentReportReasons, RsvpStatus, HeritageTypes,
 });
 
+  CommentReportReasons: {
+    SPAM: 'Spam / quảng cáo',
+    HARASSMENT: 'Quấy rối / xúc phạm',
+    HATE_SPEECH: 'Ngôn từ thù địch',
+    FALSE_INFO: 'Thông tin sai lệch',
+    OTHER: 'Lý do khác',
+  },
+
 /** Nhãn tiếng Việt để hiển thị trên giao diện. */
 export const Labels = Object.freeze({
   Roles: {
