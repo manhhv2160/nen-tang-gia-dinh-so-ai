@@ -43,6 +43,13 @@ export class CommunityService extends ApiClient {
     return this.delete(`/comments/${commentId}`);
   }
 
+  reportComment(commentId, { reason, details } = {}) {
+    return this.post(`/comments/${commentId}/reports`, {
+      reason,
+      details: details ?? undefined,
+    });
+  }
+
   listReactions(postId) {
     return this.get('/reactions', { query: { post_id: postId } });
   }
@@ -65,4 +72,4 @@ export class CommunityService extends ApiClient {
     if (!Array.isArray(users)) throw new TypeError('Phản hồi danh sách người dùng không hợp lệ');
     return new Map(users.map((user) => [String(user.user_id), user.full_name || user.email || '']));
   }
-}// Bài viết, bình luận, cảm xúc
+}
