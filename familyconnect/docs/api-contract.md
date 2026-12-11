@@ -15,7 +15,7 @@ Ký hiệu: dấu `*` sau tên trường nghĩa là bắt buộc. `id` là chu�
 ### 2.1 Khuôn response
 
 Mọi phản hồi JSON có đủ bốn trường:
-
+| POST | `/comments/:id/reports` | Báo cáo bình luận (thành viên dòng họ, không phải tác giả; mỗi người 1 lần/bình luận) | 201 `CommentReport` | 400, 403, 404, 409 |
 ```json
 { "success": true, "status_code": 200, "message": "OK", "data": {} }
 ```
@@ -90,6 +90,7 @@ Khi nhà cung cấp AI lỗi, `ai-service` trả 503 với `code` là `AI_UNAVAI
 - Đăng nhập thất bại: tối đa 10 lần trong 15 phút theo IP; đăng nhập thành công không tính vào giới hạn, vượt thì 429.
 - `/ai/*`: tối đa 20 request mỗi phút cho mỗi người dùng.
 - API còn lại: 300 request mỗi phút cho mỗi IP. Tệp tĩnh và endpoint health không tính vào giới hạn này.
+- | `POST /api/comments/:id/reports` | REPORT | COMMENT | `comment_id` | của bài chứa bình luận |
 
 ### 2.8 Phiên bản
 
@@ -122,7 +123,8 @@ Tiền tố `/api/v1`. Thêm trường mới vào response hoặc thêm endpoint
 | `Relationship` | `relationship_id` id, `parent_member_id` id, `child_member_id` id, `relationship_type`, `created_at`, `updated_at` |
 | `Marriage` | `marriage_id` id, `spouse_1_member_id` id, `spouse_2_member_id` id, `marriage_date`? date, `status`, `created_at`, `updated_at` |
 | `Post` | `post_id` id, `family_id` id, `user_id` id, `post_type`, `title`?, `content`, `comment_count` số nguyên, `reaction_counts` đối tượng (khóa là các `reaction_type`, giá trị là số nguyên), `my_reaction`? (phản ứng của người đang gọi), `is_edited` boolean, `created_at`, `updated_at` |
-| `Comment` | `comment_id` id, `post_id` id, `user_id` id, `content`, `is_edited` boolean, `created_at`, `updated_at` |
+| `Comment` | `comment_id` id, `post_id` id, `user_id` id, `content`, `is_edited` boolean, `reported_by_me` boolean, `report_count` số nguyên, `created_at`, `updated_at` |
+| `CommentReport` | `report_id` id, `comment_id` id, `user_id` id, `reason`, `details`?, `status`, `created_at`, `updated_at` |
 | `Reaction` | `reaction_id` id, `post_id` id, `user_id` id, `reaction_type`, `created_at`, `updated_at` |
 | `Event` | `event_id` id, `family_id` id, `user_id` id (người tổ chức), `title`, `description`?, `location`?, `start_time` ts, `end_time`? ts, `rsvp_counts` đối tượng (khóa là các `status` RSVP), `my_rsvp`? (phản hồi của người đang gọi), `created_at`, `updated_at` |
 | `Rsvp` | `rsvp_id` id, `event_id` id, `user_id` id, `status`, `created_at`, `updated_at` |
@@ -196,6 +198,7 @@ Tên người dùng không nằm trong các đối tượng trên. Frontend gom 
 | `POST /comments` | Thành viên | `post_id`*, `content`* | 201 `Comment` | 400, 403, 404 |
 | `PATCH /comments/:id` | Chính tác giả | `content` | 200 `Comment` | 400, 403, 404 |
 | `DELETE /comments/:id` | Tác giả | Không | 200 null | 403, 404 |
+| `POST /comments/:id/reports` | Thành viên, không phải tác giả bình luận | `reason`*, `details` | 201 `CommentReport` | 400, 403, 404, 409 |
 | `GET /reactions` | Thành viên | `post_id`* | 200 `Reaction[]` | 400, 403 |
 | `POST /reactions` | Thành viên | `post_id`*, `reaction_type` (mặc định LIKE). Mỗi người một cảm xúc cho mỗi bài: đã có thì đổi loại | 201 `Reaction` (tạo mới) hoặc 200 (đổi loại) | 400, 403, 404 |
 | `DELETE /reactions/:id` | Chính người thả | Không | 200 null | 403, 404 |
