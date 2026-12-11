@@ -15,7 +15,6 @@ Ký hiệu: dấu `*` sau tên trường nghĩa là bắt buộc. `id` là chu�
 ### 2.1 Khuôn response
 
 Mọi phản hồi JSON có đủ bốn trường:
-| POST | `/comments/:id/reports` | Báo cáo bình luận (thành viên dòng họ, không phải tác giả; mỗi người 1 lần/bình luận) | 201 `CommentReport` | 400, 403, 404, 409 |
 ```json
 { "success": true, "status_code": 200, "message": "OK", "data": {} }
 ```
@@ -89,9 +88,7 @@ Khi nhà cung cấp AI lỗi, `ai-service` trả 503 với `code` là `AI_UNAVAI
 
 - Đăng nhập thất bại: tối đa 10 lần trong 15 phút theo IP; đăng nhập thành công không tính vào giới hạn, vượt thì 429.
 - `/ai/*`: tối đa 20 request mỗi phút cho mỗi người dùng.
-- API còn lại: 300 request mỗi phút cho mỗi IP. Tệp tĩnh và endpoint health không tính vào giới hạn này.
-- | `POST /api/comments/:id/reports` | REPORT | COMMENT | `comment_id` | của bài chứa bình luận |
-
+- API còn lại: 300 request mỗi phút cho mỗi IP. Tệp tĩnh và endpoint health không tính vào giới hạn này.  
 ### 2.8 Phiên bản
 
 Tiền tố `/api/v1`. Thêm trường mới vào response hoặc thêm endpoint không cần đổi phiên bản, nên client phải bỏ qua trường lạ. Đổi tên, xóa trường hoặc đổi nghĩa thì phải lên `/api/v2`.
