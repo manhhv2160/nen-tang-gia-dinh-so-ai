@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FamilyConnect – Quản trị</title>
+<title>FamilyConnect — Quản trị</title>
 <link rel="stylesheet" href="css/base.css">
 </head>
 <body data-page="admin">
@@ -33,31 +33,69 @@
     <ul class="list" id="pending-users-list"><li class="muted">Đang tải...</li></ul>
   </div>
   <div class="card"><h2>Kiểm duyệt nội dung</h2>
-    <ul class="list"><li>Bình luận bị báo cáo #14 <span class="row"><button type="button" class="btn secondary small">Xem</button><button type="button" class="btn danger small">Xóa</button></span></li></ul>
+    <ul class="list"><li class="muted">Chức năng kiểm duyệt báo cáo sẽ được bổ sung khi có API báo cáo nội dung.</li></ul>
   </div>
   <div class="card"><h2>Sao lưu &amp; khôi phục</h2>
-    <p class="muted">Lần sao lưu gần nhất: 17/10/2026 02:00</p>
-    <div class="row"><button type="button" class="btn small">Sao lưu ngay</button><button type="button" class="btn secondary small">Khôi phục</button></div>
+    <p class="muted">Chức năng sao lưu/khôi phục cần thao tác hạ tầng (DB). Hiện chưa có API tự động.</p>
   </div>
 </section>
 
 <section class="card"><h2>Nhật ký hệ thống</h2>
+  <p id="audit-notice" class="page-message" role="status" aria-live="polite">Đang tải nhật ký...</p>
+  <div class="toolbar">
+    <div><label for="audit-family-id">Mã dòng họ</label><input id="audit-family-id" type="text" placeholder="VD: 1"></div>
+    <div><label for="audit-user-id">Mã người dùng</label><input id="audit-user-id" type="text" placeholder="VD: 5"></div>
+    <div><label for="audit-action">Hành động</label>
+      <select id="audit-action">
+        <option value="">Tất cả</option>
+        <option value="CREATE">Tạo mới</option>
+        <option value="UPDATE">Cập nhật</option>
+        <option value="DELETE">Xóa</option>
+        <option value="LOGIN">Đăng nhập</option>
+        <option value="LOGIN_FAILED">Đăng nhập sai</option>
+        <option value="ROLE_CHANGE">Đổi vai trò</option>
+        <option value="VERIFY">Xác minh</option>
+      </select>
+    </div>
+    <div><label for="audit-entity-type">Đối tượng</label>
+      <select id="audit-entity-type">
+        <option value="">Tất cả</option>
+        <option value="USER">Tài khoản</option>
+        <option value="FAMILY">Dòng họ</option>
+        <option value="BRANCH">Nhánh</option>
+        <option value="MEMBER">Thành viên</option>
+        <option value="RELATIONSHIP">Quan hệ</option>
+        <option value="MARRIAGE">Hôn nhân</option>
+        <option value="POST">Bài đăng</option>
+        <option value="COMMENT">Bình luận</option>
+        <option value="REACTION">Cảm xúc</option>
+        <option value="EVENT">Sự kiện</option>
+        <option value="RSVP">Phản hồi</option>
+        <option value="HERITAGE">Di sản</option>
+      </select>
+    </div>
+    <div><label for="audit-from">Từ ngày</label><input id="audit-from" type="date"></div>
+    <div><label for="audit-to">Đến ngày</label><input id="audit-to" type="date"></div>
+    <div class="row">
+      <button id="audit-search" type="button" class="btn secondary">Lọc</button>
+      <button id="audit-reset" type="button" class="btn secondary">Xóa lọc</button>
+    </div>
+  </div>
   <div class="table-wrap"><table>
-    <thead><tr><th>Thời gian</th><th>Mã người dùng</th><th>Hành động</th><th>Đối tượng</th></tr></thead>
-    <tbody>
-      <tr><td>18/10/2026 09:30</td><td>2</td><td>Cập nhật</td><td>Thành viên #3</td></tr>
-      <tr><td>18/10/2026 09:12</td><td>2</td><td>Tạo mới</td><td>Bài đăng #87</td></tr>
-      <tr><td>17/10/2026 22:51</td><td>1</td><td>Đăng nhập</td><td>Tài khoản #1</td></tr>
-    </tbody>
+    <thead><tr><th>Thời gian</th><th>Mã người dùng</th><th>Hành động</th><th>Đối tượng</th><th>Mã dòng họ</th></tr></thead>
+    <tbody id="audit-body"></tbody>
   </table></div>
+  <div class="row">
+    <button id="audit-more" type="button" class="btn secondary" hidden>Tải thêm</button>
+  </div>
 </section>
 
 <section class="card"><h2>Cấu hình hệ thống</h2>
   <div class="form-grid">
-    <div><label for="c-name">Tên hệ thống</label><input id="c-name" value="FamilyConnect"></div>
-    <div><label for="c-ttl">Thời hạn đăng nhập (giờ)</label><input id="c-ttl" type="number" value="8"></div>
+    <div><label for="c-name">Tên hệ thống</label><input id="c-name" value="FamilyConnect" disabled></div>
+    <div><label for="c-ttl">Thời hạn đăng nhập (giờ)</label><input id="c-ttl" type="number" value="8" disabled></div>
   </div>
-  <button type="button" class="btn">Lưu cấu hình</button>
+  <p class="muted">Cấu hình hiện được quản lý bằng biến môi trường phía server (chưa có API cấu hình động).</p>
 </section>
 </main>
 </div>
@@ -65,5 +103,6 @@
 <script type="module" src="src/components/EnumBinder.js"></script>
 <script type="module" src="src/controllers/AdminUsersController.js"></script>
 <script type="module" src="src/controllers/AdminFamiliesController.js"></script>
+<script type="module" src="src/controllers/AdminAuditController.js"></script>
 </body>
 </html>
