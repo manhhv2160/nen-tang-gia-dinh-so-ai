@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { db } from '../config/database.js';
-import { id, pagination, send } from '../utils.js';
+import { id, pagination, send, str } from '../utils.js';
 const router=Router();
 
 router.get('/activity', async (req, res) => {
@@ -20,6 +20,26 @@ router.get('/activity', async (req, res) => {
          ORDER BY created_at DESC, heritage_id DESC
          LIMIT $${limitParameter}`,
         values
+    );
+    return send(res, rows);
+});
+
+router.get('/heritages/search', async (req, res) => {
+    const q = str(req.query.q, 'q', 255, true);
+    if (typeof req.query.family_ids !== 'string' || !req.query.family_ids.trim()) {
+        return send(res, []);
+    }
+    const familyIds = [...new Set(req.query.family_ids.split(',').map((v) => id(v.trim(), 'family_ids')))];
+    const limit = Math.min(Math.max(Number(req.query.limit) || 20, 1), 50);
+    const like = `%${q}%`;
+    const { rows } = await db.query(
+        `SELECT heritage_id, family_id, heritage_type, title, content, file_url, created_at
+         FROM heritage
+         WHERE family_id = ANY($1::bigint[])
+           AND (title ILIKE $2 OR content ILIKE $2)
+         ORDER BY created_at DESC, heritage_id DESC
+         LIMIT $3`,
+        [familyIds, like, limit]
     );
     return send(res, rows);
 });
