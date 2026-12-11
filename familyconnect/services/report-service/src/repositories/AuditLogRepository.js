@@ -10,7 +10,7 @@ export const AuditLogRepository = {
     );
   },
 
-  /** filters: user_id, action, entity_type, entity_id, from, to; order: 'ASC' | 'DESC' */
+   /** filters: user_id, action, entity_type, entity_id, family_id, from, to; order: 'ASC' | 'DESC' */
   async find(filters, { order = 'DESC', limit = 50, offset = 0 } = {}) {
     const conds = [];
     const params = [];
@@ -22,6 +22,7 @@ export const AuditLogRepository = {
     if (filters.action) add('action = ?', filters.action);
     if (filters.entity_type) add('entity_type = ?', filters.entity_type);
     if (filters.entity_id) add('entity_id = ?', filters.entity_id);
+    if (filters.family_id) add('family_id = ?', filters.family_id);
     if (filters.from) add('created_at >= ?', filters.from);
     if (filters.to) add('created_at <= ?', filters.to);
     const where = conds.length ? `WHERE ${conds.join(' AND ')}` : '';
