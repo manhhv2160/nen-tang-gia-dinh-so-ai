@@ -62,10 +62,19 @@ export const HeritageTypes = Object.freeze({
   PHOTO: 'PHOTO',
 });
 
+/** Lý do báo cáo bình luận. */
+export const CommentReportReasons = Object.freeze({
+  SPAM: 'SPAM',
+  HARASSMENT: 'HARASSMENT',
+  HATE_SPEECH: 'HATE_SPEECH',
+  FALSE_INFO: 'FALSE_INFO',
+  OTHER: 'OTHER',
+});
+
 /** Tập hợp tất cả enum, tra theo tên nhóm. */
 export const Enums = Object.freeze({
   Roles, Gender, RelationshipTypes, MarriageStatus,
-  PostTypes, ReactionTypes, RsvpStatus, HeritageTypes,
+  PostTypes, ReactionTypes, CommentReportReasons, RsvpStatus, HeritageTypes,
 });
 
 const ROLE_LEVEL = Object.freeze({ GUEST: 0, FAMILY_MEMBER: 1, FAMILY_ADMIN: 2, SYSTEM_ADMIN: 3 });
