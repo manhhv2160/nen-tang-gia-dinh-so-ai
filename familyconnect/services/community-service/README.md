@@ -15,7 +15,8 @@ Không đọc bảng của service khác và không có khóa ngoại sang servi
 | GET, POST | `/posts?family_id=` | Liệt kê bài theo dòng họ hoặc tạo bài (NEWS, ANNOUNCEMENT, GENERAL) |
 | GET, PATCH, DELETE | `/posts/:id` | Xem, sửa hoặc xóa bài (chỉ tác giả hoặc `SYSTEM_ADMIN`; xóa kèm bình luận và cảm xúc). `PATCH` trả thêm `is_edited=true` |
 | GET, POST | `/comments?post_id=` | Liệt kê bình luận theo bài hoặc tạo bình luận |
-| PATCH, DELETE | `/comments/:id` | Sửa hoặc xóa bình luận (chỉ tác giả hoặc `SYSTEM_ADMIN`). `PATCH` đặt `is_edited=true` để giao diện hiện "đã chỉnh sửa" || POST | `/comments/:id/reports` | Báo cáo bình luận (thành viên dòng họ, không phải tác giả; mỗi người 1 lần/bình luận) |
+| PATCH, DELETE | `/comments/:id` | Sửa hoặc xóa bình luận (chỉ tác giả hoặc `SYSTEM_ADMIN`). `PATCH` đặt `is_edited=true` để giao diện hiện "đã chỉnh sửa" |
+| POST | `/comments/:id/reports` | Báo cáo bình luận (thành viên dòng họ, không phải tác giả; mỗi người 1 lần/bình luận) |
 | GET, POST | `/reactions?post_id=` | Liệt kê hoặc thả cảm xúc; mỗi người một cảm xúc cho mỗi bài, thả lại để đổi loại |
 | DELETE | `/reactions/:id` | Xóa cảm xúc của chính người đã thả (hoặc `SYSTEM_ADMIN`) |
 
@@ -89,7 +90,8 @@ Sau mỗi thao tác ghi, service gửi `POST /internal/audit` sang report-servic
 | `DELETE /api/posts/:id` | DELETE | POST | `post_id` | của bài |
 | `POST /api/comments` | CREATE | COMMENT | `comment_id` | của bài chứa bình luận |
 | `PATCH /api/comments/:id` | UPDATE | COMMENT | `comment_id` | của bài chứa bình luận |
-| `DELETE /api/comments/:id` | DELETE | COMMENT | `comment_id` | của bài chứa bình luận || `POST /api/comments/:id/reports` | REPORT | COMMENT | `comment_id` | của bài chứa bình luận |
+| `DELETE /api/comments/:id` | DELETE | COMMENT | `comment_id` | của bài chứa bình luận |
+| `POST /api/comments/:id/reports` | REPORT | COMMENT | `comment_id` | của bài chứa bình luận |
 | `POST /api/reactions` (lần đầu) | CREATE | REACTION | `reaction_id` | của bài |
 | `POST /api/reactions` (đổi loại) | UPDATE | REACTION | `reaction_id` | của bài |
 | `DELETE /api/reactions/:id` | DELETE | REACTION | `reaction_id` | của bài |
