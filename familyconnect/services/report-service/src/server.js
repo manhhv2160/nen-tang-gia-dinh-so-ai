@@ -12,7 +12,12 @@ const server = app.listen(port, '0.0.0.0', () => {
 // Consumer nhật ký chạy nền: broker chưa lên thì tự thử lại, không chặn HTTP API.
 void startAuditConsumer();
 
-// ETL worker nền (tuỳ chọn). Dùng cho container worker hoặc NiFi-adjacent batch mode.
+// Đảm bảo bảng batch tồn tại (hỗ trợ DB đã init trước đó).
+void ReportBatchService.ensureBatchTables().catch((err) => {
+    console.error('[report-service] ensureBatchTables error:', err.message);
+});
+
+// Worker ETL nền (tuỳ chọn). Dùng cho container report-etl-worker.
 // Không nằm trên đường xử lý request nghiệp vụ đồng bộ.
 const WORKER_ENABLED = String(process.env.REPORT_ETL_WORKER || '').toLowerCase() === 'true';
 const POLL_MS = Math.max(Number(process.env.REPORT_ETL_POLL_MS) || 30000, 5000);
@@ -21,7 +26,6 @@ let workerTimer = null;
 
 async function runWorkerTick() {
     try {
-        await ReportBatchService.ensureBatchTables();
         const out = await ReportBatchService.runPendingExportJobsOnce({ limit: BATCH_SIZE });
         if (out.processed > 0) console.log(`[report-etl-worker] processed=${out.processed}`);
     } catch (err) {
