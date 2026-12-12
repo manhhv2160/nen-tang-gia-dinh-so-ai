@@ -14,6 +14,7 @@ function requireFamilyAdmin(req, res, next) {
 
 const router = Router();
 router.use(requireFamilyAdmin);
+
 router.get('/family-summary', ReportController.familySummary);
 // Export async (job nền). Không đưa NiFi vào đường xử lý request đồng bộ.
 router.post('/export-jobs', ReportController.createExportJob);
