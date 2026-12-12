@@ -1,7 +1,5 @@
 // Service: nghiệp vụ và kiểm tra dữ liệu
-// Service: nghiệp vụ và kiểm tra dữ liệu
 
-// Service: nghiệp vụ báo cáo/batch ETL (snapshot + export job). KHÔNG dùng NiFi trong request đồng bộ.
 import { AppError } from '../../../../shared/src/AppError.js';
 import { pool } from '../config/database.js';
 import { StatsAggregator } from './StatsAggregator.js';
