@@ -16,6 +16,10 @@ const config = Object.freeze({
         || 'postgres://community_svc:community_dev_pw@localhost:5432/community_db',
     genealogyUrl: serviceUrl(process.env.GENEALOGY_URL, 'http://localhost:3002'),
     reportUrl: serviceUrl(process.env.REPORT_URL, 'http://localhost:3007'),
+    // RabbitMQ: rỗng thì AuditClient gửi HTTP trực tiếp (test/local không cần broker).
+    rabbitmqUrl: process.env.RABBITMQ_URL || '',
+    auditExchange: process.env.AUDIT_EXCHANGE || 'familyconnect.events',
+    auditRoutingKey: process.env.AUDIT_ROUTING_KEY || 'audit.log',
 });
 
 export default config;

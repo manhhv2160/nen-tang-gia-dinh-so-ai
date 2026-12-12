@@ -3,6 +3,8 @@ FROM node:20-alpine
 WORKDIR /app
 COPY shared ./shared
 COPY services/heritage-service ./services/heritage-service
+WORKDIR /app/shared
+RUN npm install --omit=dev
 WORKDIR /app/services/heritage-service
 RUN npm install --omit=dev
 EXPOSE 3005

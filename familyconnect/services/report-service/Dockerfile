@@ -3,6 +3,8 @@ FROM node:20-alpine
 WORKDIR /app
 COPY shared ./shared
 COPY services/report-service ./services/report-service
+WORKDIR /app/shared
+RUN npm install --omit=dev
 WORKDIR /app/services/report-service
 RUN npm install --omit=dev
 EXPOSE 3007

@@ -15,6 +15,10 @@ const config = Object.freeze({
     redisUrl: process.env.REDIS_URL || 'redis://localhost:6379',
     authUrl: serviceUrl(process.env.AUTH_URL, 'http://localhost:3001'),
     reportUrl: serviceUrl(process.env.REPORT_URL, 'http://localhost:3007'),
+    // RabbitMQ: rỗng thì AuditClient gửi HTTP trực tiếp (test/local không cần broker).
+    rabbitmqUrl: process.env.RABBITMQ_URL || '',
+    auditExchange: process.env.AUDIT_EXCHANGE || 'familyconnect.events',
+    auditRoutingKey: process.env.AUDIT_ROUTING_KEY || 'audit.log',
 });
 
 export default config;

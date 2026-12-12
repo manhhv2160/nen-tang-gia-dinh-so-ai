@@ -272,9 +272,33 @@ Gọi đồng bộ, timeout 3 giây, khuôn response giống API công khai. Khi
 | `GET /internal/stats` | heritage | report | `family_id` (tùy chọn) | `{ heritage_count, heritage_by_type }` |
 | `GET /internal/activity` | community, event, heritage | report | `family_id` (community: bỏ trống để lấy toàn hệ thống), `limit` | Danh sách `{ activity_type, user_id, entity_id, family_id, created_at }` |
 | `GET /internal/heritages/search` | heritage | ai | `q`*, `family_ids`*, `limit` | Danh sách `{ heritage_id, heritage_type, title, family_id }` |
-| `POST /internal/audit` | report | Mọi service | Body: `user_id`, `action`*, `entity_type`*, `entity_id`, `family_id` | 202 null. Bên gọi không chờ kết quả, lỗi chỉ ghi log. Không đưa mật khẩu, token hay nội dung bài viết vào nhật ký |
+| `POST /internal/audit` | report | Mọi service | Body: `user_id`, `action`*, `entity_type`*, `entity_id`, `family_id` | 202 null. Kênh dự phòng khi RabbitMQ không nhận. Bên gọi không chờ kết quả, lỗi chỉ ghi log. Không đưa mật khẩu, token hay nội dung bài viết vào nhật ký |
 
-Mọi thao tác tạo, sửa, xóa ở các service đều gửi một sự kiện `POST /internal/audit`.
+Mọi thao tác tạo, sửa, xóa ở các service đều phát một sự kiện nhật ký. Kênh chính là RabbitMQ, `POST /internal/audit` chỉ là dự phòng.
+
+### 6.1 Kênh sự kiện nội bộ (RabbitMQ)
+
+| Thành phần | Giá trị mặc định | Ghi chú |
+|---|---|---|
+| Exchange | `familyconnect.events` (topic, durable) | Đặt bằng `AUDIT_EXCHANGE` |
+| Routing key | `audit.log` | Đặt bằng `AUDIT_ROUTING_KEY` |
+| Queue | `report.audit` (durable) | Đặt bằng `AUDIT_QUEUE`; report-service tiêu thụ |
+| Dead-letter exchange | `familyconnect.dlx` (topic, durable) | Đặt bằng `AUDIT_DLX` |
+| Dead-letter queue | `report.audit.dlq` (durable) | Đặt bằng `AUDIT_DLQ` |
+| Management UI | `http://localhost:15672` | Tài khoản theo `RABBITMQ_USER` / `RABBITMQ_PASSWORD` |
+
+Message JSON (thêm `event_id` và `occurred_at` do `shared/src/eventBus.js` sinh tự động):
+
+```json
+{ "event_id": "3f1c…", "occurred_at": "2026-12-12T03:00:00.000Z", "user_id": "2", "action": "REPORT", "entity_type": "COMMENT", "entity_id": "1", "family_id": "1" }
+```
+
+Quy tắc vận hành:
+
+- Publisher dùng confirm channel nên biết chắc broker đã nhận; không nhận được thì gửi HTTP dự phòng tới `POST /internal/audit` và chỉ ghi log.
+- Consumer `ack` khi ghi `audit_log` thành công; message sai dữ liệu hoặc lỗi xử lý bị `nack` không requeue để vào DLQ, tránh lặp vô hạn.
+- Service khởi động trước broker sẽ tự thử lại kết nối (consumer backoff tối đa 15 giây), HTTP API không bị chặn.
+- Thiếu `RABBITMQ_URL` (chạy test hoặc chạy tay không có broker) thì toàn bộ sự kiện đi bằng HTTP như trước.
 
 ## 7. Ví dụ
 
@@ -330,4 +354,5 @@ Route công khai không cần token: `POST /auth/register`, `POST /auth/login`, 
 
 | Ngày | Người | Thay đổi |
 |---|---|---|
+| 12/12/2026 | Nhóm 3 | RabbitMQ cho sự kiện nhật ký (exchange/queue/DLQ) và Swagger endpoint báo cáo bình luận |
 | | | Bản đề xuất đầu tiên |

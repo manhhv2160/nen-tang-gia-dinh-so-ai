@@ -29,6 +29,23 @@ services:
     ports:
       - "127.0.0.1:6379:6379"
 
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-familyconnect}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-familyconnect_dev_pw}
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    ports:
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+
   gateway:
     build:
       context: .
@@ -83,10 +100,13 @@ services:
       REDIS_URL: redis://redis:6379
       AUTH_URL: http://auth-service:3001
       REPORT_URL: http://report-service:3007
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-familyconnect}:${RABBITMQ_PASSWORD:-familyconnect_dev_pw}@rabbitmq:5672
     depends_on:
       db:
         condition: service_started
       redis:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
       report-service:
         condition: service_started
@@ -100,9 +120,14 @@ services:
       DATABASE_URL: postgres://community_svc:community_dev_pw@db:5432/community_db
       GENEALOGY_URL: http://genealogy-service:3002
       REPORT_URL: http://report-service:3007
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-familyconnect}:${RABBITMQ_PASSWORD:-familyconnect_dev_pw}@rabbitmq:5672
     depends_on:
-      - db
-      - report-service
+      db:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
+      report-service:
+        condition: service_started
 
 
   event-service:
@@ -113,11 +138,15 @@ services:
       PORT: 3004
       DATABASE_URL: postgres://event_svc:event_dev_pw@db:5432/event_db
       GENEALOGY_URL: http://genealogy-service:3002
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-familyconnect}:${RABBITMQ_PASSWORD:-familyconnect_dev_pw}@rabbitmq:5672
       UPLOAD_DIR: /app/services/event-service/uploads
     volumes:
       - event_uploads:/app/services/event-service/uploads
     depends_on:
-      - db
+      db:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
 
 
   heritage-service:
@@ -128,6 +157,10 @@ services:
       PORT: 3005
       DATABASE_URL: postgres://heritage_svc:heritage_dev_pw@db:5432/heritage_db
       GENEALOGY_URL: http://genealogy-service:3002
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-familyconnect}:${RABBITMQ_PASSWORD:-familyconnect_dev_pw}@rabbitmq:5672
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
 
   ai-service:
     build:
@@ -156,8 +189,12 @@ services:
       COMMUNITY_URL: http://community-service:3003
       EVENT_URL: http://event-service:3004
       HERITAGE_URL: http://heritage-service:3005
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-familyconnect}:${RABBITMQ_PASSWORD:-familyconnect_dev_pw}@rabbitmq:5672
     depends_on:
-      - db
+      db:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
 
   web:
     image: nginx:alpine
@@ -199,3 +236,5 @@ volumes:
   prometheus_data:
   grafana_data:
   event_uploads:
+  rabbitmq_data:
+    name: familyconnect_rabbitmq_data

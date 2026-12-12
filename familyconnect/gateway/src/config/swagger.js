@@ -26,6 +26,7 @@ const str = (example) => ({ type: 'string', example });
 const op = (tag, summary, o = {}) => ({
     tags: [tag],
     summary,
+    ...(o.description ? { description: o.description } : {}),
     ...(o.auth === false ? {} : { security: bearer }),
     ...(o.params ? { parameters: o.params } : {}),
     ...(o.body ? { requestBody: o.body } : {}),
@@ -174,12 +175,26 @@ const paths = {
         delete: op('Community', 'Xóa bài (kèm bình luận, cảm xúc)', { params: [idParam], errors: ['403', '404'] })
     },
     '/api/v1/comments': {
-        get: op('Community', 'Danh sách bình luận', { params: [q('post_id', 'Bắt buộc', true), sort('created_at')], errors: ['400', '403'] }),
+        get: op('Community', 'Danh sách bình luận', {
+            description: 'Mỗi bình luận trả thêm `reported_by_me` (người dùng hiện tại đã báo cáo chưa) và `report_count` (tổng số báo cáo).',
+            params: [q('post_id', 'Bắt buộc', true), sort('created_at')], errors: ['400', '403']
+        }),
         post: op('Community', 'Bình luận', { ok: '201', errors: ['400', '403', '404'], body: body({ post_id: str('1'), content: str('Hay quá') }, ['post_id', 'content']) })
     },
     '/api/v1/comments/{id}': {
         patch: op('Community', 'Sửa bình luận', { params: [idParam], errors: ['400', '403', '404'], body: body({ content: str('') }, ['content']) }),
         delete: op('Community', 'Xóa bình luận', { params: [idParam], errors: ['403', '404'] })
+    },
+    '/api/v1/comments/{id}/reports': {
+        post: op('Community', 'Báo cáo bình luận', {
+            description: 'Thành viên dòng họ (không phải tác giả) báo cáo bình luận; mỗi người một lần cho mỗi bình luận. '
+                + '`reason`: SPAM | HARASSMENT | HATE_SPEECH | FALSE_INFO | OTHER; `details` tối đa 1000 ký tự. '
+                + 'Trả 201 kèm `CommentReport` trạng thái PENDING.',
+            ok: '201',
+            params: [idParam],
+            errors: ['400', '403', '404', '409'],
+            body: body({ reason: str('SPAM'), details: str('Nội dung không phù hợp') }, ['reason'])
+        })
     },
     '/api/v1/reactions': {
         get: op('Community', 'Danh sách cảm xúc', { params: [q('post_id', 'Bắt buộc', true)], errors: ['400', '403'] }),
@@ -258,7 +273,7 @@ const paths = {
     '/api/v1/audit-logs': {
         get: op('Report', 'Nhật ký hệ thống (Quản trị hệ thống)', {
             errors: ['401', '403'],
-            params: [q('user_id', ''), q('action', 'CREATE, UPDATE, DELETE, LOGIN, LOGIN_FAILED, ROLE_CHANGE, VERIFY'), q('entity_type', ''), q('entity_id', ''), q('from', ''), q('to', ''), sort('created_at')]
+            params: [q('user_id', ''), q('action', 'CREATE, UPDATE, DELETE, REPORT, LOGIN, LOGIN_FAILED, ROLE_CHANGE, VERIFY'), q('entity_type', ''), q('entity_id', ''), q('from', ''), q('to', ''), sort('created_at')]
         })
     }
 };
@@ -272,7 +287,9 @@ const swaggerDocument = {
             'Tài liệu API toàn hệ thống FamilyConnect qua API Gateway (theo docs/api-contract.md).\n\n' +
             'Mọi phản hồi JSON theo khuôn `{ success, status_code, message, data }`. ' +
             'Bấm **Authorize**, dán JWT lấy từ `/api/v1/auth/login` (không cần gõ chữ Bearer). ' +
-            'Các đường dẫn `/internal/*` chỉ dùng giữa các service, gateway chặn.'
+            'Các đường dẫn `/internal/*` chỉ dùng giữa các service, gateway chặn.\n\n' +
+            'Nhật ký hệ thống được phát qua RabbitMQ: exchange `familyconnect.events`, routing key `audit.log`, ' +
+            'queue `report.audit`; broker không nhận thì service gửi HTTP dự phòng tới `POST /internal/audit`.'
     },
     servers: [{ url: 'http://localhost:8080', description: 'API Gateway (Local / Docker)' }],
     tags: [

@@ -12,4 +12,11 @@ export const config = {
     event: process.env.EVENT_URL || 'http://localhost:3004',
     heritage: process.env.HERITAGE_URL || 'http://localhost:3005',
   },
+  // RabbitMQ: rỗng thì không chạy consumer, chỉ nhận audit qua HTTP /internal/audit.
+  rabbitmqUrl: process.env.RABBITMQ_URL || '',
+  auditExchange: process.env.AUDIT_EXCHANGE || 'familyconnect.events',
+  auditRoutingKey: process.env.AUDIT_ROUTING_KEY || 'audit.log',
+  auditQueue: process.env.AUDIT_QUEUE || 'report.audit',
+  auditDeadLetterExchange: process.env.AUDIT_DLX || 'familyconnect.dlx',
+  auditDeadLetterQueue: process.env.AUDIT_DLQ || 'report.audit.dlq',
 };
