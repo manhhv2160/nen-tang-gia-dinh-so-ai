@@ -3,7 +3,8 @@ const DESC = {
     '200': 'Thành công', '201': 'Tạo mới thành công', '400': 'Dữ liệu không hợp lệ (VALIDATION_ERROR)',
     '401': 'Thiếu hoặc sai token', '403': 'Không đủ quyền / không thuộc dòng họ',
     '404': 'Không tìm thấy', '409': 'Trùng dữ liệu hoặc xung đột', '413': 'Tệp quá lớn',
-    '429': 'Vượt giới hạn tốc độ', '503': 'Service không khả dụng'
+    '415': 'Định dạng tệp không được hỗ trợ', '429': 'Vượt giới hạn tốc độ',
+    '500': 'Lỗi xử lý phía máy chủ', '503': 'Service không khả dụng'
 };
 
 const responses = (ok, errors) => {
@@ -294,6 +295,27 @@ const paths = {
             errors: ['401', '403'],
             params: [q('user_id', ''), q('action', 'CREATE, UPDATE, DELETE, REPORT, RESOLVE, LOGIN, LOGIN_FAILED, ROLE_CHANGE, VERIFY'), q('entity_type', 'USER, FAMILY, BRANCH, MEMBER, RELATIONSHIP, MARRIAGE, POST, COMMENT, COMMENT_REPORT, REACTION, EVENT, RSVP, HERITAGE'), q('entity_id', ''), q('from', ''), q('to', ''), sort('created_at')]
         })
+    },
+    '/api/v1/admin/backup': {
+        get: {
+            ...op('System', 'Tải bản sao lưu toàn bộ FamilyConnect', { errors: ['401', '403', '409', '413', '500'] }),
+            responses: {
+                ...responses('200', ['401', '403', '409', '413', '500']),
+                '200': {
+                    description: 'Tệp .fcbak gồm sáu database và các tệp tải lên',
+                    content: { 'application/octet-stream': { schema: { type: 'string', format: 'binary' } } }
+                }
+            }
+        }
+    },
+    '/api/v1/admin/restore': {
+        post: {
+            ...op('System', 'Khôi phục toàn bộ FamilyConnect', { errors: ['400', '401', '403', '409', '413', '415', '500'] }),
+            requestBody: {
+                required: true,
+                content: { 'application/octet-stream': { schema: { type: 'string', format: 'binary' } } }
+            }
+        }
     }
 };
 
@@ -312,7 +334,7 @@ const swaggerDocument = {
     },
     servers: [{ url: 'http://localhost:8080', description: 'API Gateway (Local / Docker)' }],
     tags: [
-        { name: 'System', description: 'Gateway: health, metrics' },
+        { name: 'System', description: 'Gateway: health, metrics, backup and restore' },
         { name: 'Auth', description: 'auth-service (Người 1)' },
         { name: 'Users', description: 'auth-service (Người 1)' },
         { name: 'Genealogy', description: 'genealogy-service (Người 2)' },

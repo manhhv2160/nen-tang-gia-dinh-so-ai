@@ -427,6 +427,7 @@ export class CommunityController {
     }
 
     const canModerate = EnumHelper.roleAtLeast(this.user.role, Roles.FAMILY_ADMIN);
+    const canDeleteAnyComment = this.user.role === Roles.SYSTEM_ADMIN;
 
     for (const comment of comments) {
       const item = document.createElement('div');
@@ -489,8 +490,7 @@ export class CommunityController {
           actions.appendChild(report);
         }
 
-        // Quản trị dòng họ xử lý bình luận vi phạm ngay tại bảng tin.
-        if (!isMine && canModerate) {
+        if (!isMine && canDeleteAnyComment) {
           const remove = document.createElement('button');
           remove.type = 'button';
           remove.className = 'btn small secondary';
@@ -557,6 +557,8 @@ export class CommunityController {
 
     const reason = document.createElement('select');
     reason.dataset.reportField = 'reason';
+    reason.required = true;
+    reason.setAttribute('aria-label', 'Lý do báo cáo');
 
     const placeholder = document.createElement('option');
     placeholder.value = '';
@@ -611,7 +613,10 @@ export class CommunityController {
       return;
     }
 
+    const submit = article.querySelector('[data-action="submit-report"]');
+    if (submit) submit.disabled = true;
     message.classList.remove('error');
+    message.textContent = 'Đang gửi báo cáo...';
     try {
       await this.service.reportComment(commentId, {
         reason,
@@ -630,6 +635,8 @@ export class CommunityController {
         return;
       }
       this.#showError(message, error);
+    } finally {
+      if (submit?.isConnected) submit.disabled = false;
     }
   }
 

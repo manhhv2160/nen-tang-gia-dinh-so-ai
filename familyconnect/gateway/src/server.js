@@ -2,7 +2,8 @@
 const app = require('./app.js');
 
 const PORT = process.env.PORT || 8080; 
-
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
     console.log(`🚀 API Gateway đang chạy tại http://localhost:${PORT}`);
 });
+
+server.requestTimeout = 30 * 60 * 1000;

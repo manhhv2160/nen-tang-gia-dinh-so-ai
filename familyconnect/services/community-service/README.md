@@ -15,11 +15,14 @@ Không đọc bảng của service khác và không có khóa ngoại sang servi
 | GET, POST | `/posts?family_id=` | Liệt kê bài theo dòng họ hoặc tạo bài (NEWS, ANNOUNCEMENT, GENERAL) |
 | GET, PATCH, DELETE | `/posts/:id` | Xem, sửa hoặc xóa bài (chỉ tác giả hoặc `SYSTEM_ADMIN`; xóa kèm bình luận và cảm xúc). `PATCH` trả thêm `is_edited=true` |
 | GET, POST | `/comments?post_id=` | Liệt kê bình luận theo bài hoặc tạo bình luận |
-| PATCH, DELETE | `/comments/:id` | Sửa hoặc xóa bình luận (chỉ tác giả hoặc `SYSTEM_ADMIN`). `PATCH` đặt `is_edited=true` để giao diện hiện "đã chỉnh sửa" |
+| PATCH, DELETE | `/comments/:id` | Tác giả có thể sửa/xóa bình luận; quản trị dòng họ có thể sửa; chỉ `SYSTEM_ADMIN` mới có thể xóa bình luận của người khác. `PATCH` đặt `is_edited=true` để giao diện hiện "đã chỉnh sửa" |
 | POST | `/comments/:id/reports` | Báo cáo bình luận (thành viên dòng họ, không phải tác giả; mỗi người 1 lần/bình luận) |
+| GET | `/comments/reports?family_id=&status=` | Quản trị dòng họ xem báo cáo; `status` gồm `PENDING`, `RESOLVED`, `REJECTED` hoặc bỏ trống để xem tất cả |
+| PATCH | `/comments/reports/:id` | Quản trị dòng họ duyệt (`RESOLVED`) hoặc từ chối (`REJECTED`), có thể kèm `note` |
 | GET, POST | `/reactions?post_id=` | Liệt kê hoặc thả cảm xúc; mỗi người một cảm xúc cho mỗi bài, thả lại để đổi loại |
 | DELETE | `/reactions/:id` | Xóa cảm xúc của chính người đã thả (hoặc `SYSTEM_ADMIN`) |
 
+Quản trị viên dòng họ thao tác trong mục **Quản trị** (`web/admin.html`); phần này hiển thị kiểm duyệt báo cáo nhưng ẩn các chức năng dành cho quản trị hệ thống. Quản trị hệ thống cũng có thể xử lý báo cáo tại cùng trang.
 Quy tắc chi tiết, trường dữ liệu và mã lỗi: xem mục 5.3 trong `docs/api-contract.md`.
 Gateway đổi `/api/v1/posts` thành `/api/posts`, nên service mở route dưới `/api`. `GET /health` đặt ở gốc.
 
@@ -78,7 +81,7 @@ TEST_DATABASE_URL=postgres://user:pass@localhost:5432/community_test npm test
 - Mỗi endpoint cần `FAMILY_MEMBER` trở lên (`shared/src/requireRole.js`).
 - Người gọi phải có membership ở `genealogy-service` (`GET /internal/memberships?user_id=`); kết quả cache 30 giây.
 - `SYSTEM_ADMIN` bỏ qua kiểm tra membership nhưng vẫn phải có `X-User-Id` hợp lệ.
-- `PATCH`/`DELETE` bài và bình luận chỉ tác giả (hoặc `SYSTEM_ADMIN`); cảm xúc chỉ người đã thả được xóa.
+- `PATCH`/`DELETE` bài chỉ tác giả (hoặc `SYSTEM_ADMIN`); bình luận chỉ tác giả được xóa, trừ `SYSTEM_ADMIN`. Quản trị dòng họ được sửa bình luận của thành viên trong dòng họ; cảm xúc chỉ người đã thả được xóa.
 
 ## Nhật ký (FMLCN-48)
 Sau mỗi thao tác ghi, service gửi `POST /internal/audit` sang report-service (`src/clients/AuditClient.js`) rồi trả response ngay, **không chờ** kết quả; report-service lỗi hoặc chậm không ảnh hưởng API.

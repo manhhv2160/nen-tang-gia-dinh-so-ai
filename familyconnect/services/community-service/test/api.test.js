@@ -353,15 +353,31 @@ test('GET/PATCH /api/comments/reports: quản trị dòng họ xem và xử lý 
     assert.ok(resolvedList.json.data.some((r) => String(r.report_id) === String(report.report_id)));
 });
 
-test('DELETE /api/comments/:id: quản trị dòng họ xóa được bình luận vi phạm', { skip }, async () => {
+test('DELETE /api/comments/:id: quản trị dòng họ không xóa được, tác giả và SYSTEM_ADMIN vẫn xóa được', { skip }, async () => {
     const created = await api('POST', '/api/comments', {
         headers: MEMBER2,
         body: { post_id: postId, content: 'Bình luận vi phạm' },
     });
     assert.equal(created.status, 201);
 
-    const removed = await api('DELETE', `/api/comments/${created.json.data.comment_id}`, { headers: FAMILY_ADMIN });
-    assert.equal(removed.status, 200);
+    const commentPath = `/api/comments/${created.json.data.comment_id}`;
+    const familyAdminDelete = await api('DELETE', commentPath, { headers: FAMILY_ADMIN });
+    assert.equal(familyAdminDelete.status, 403);
+
+    const authorDelete = await api('DELETE', commentPath, { headers: MEMBER2 });
+    assert.equal(authorDelete.status, 200);
+
+    const systemAdminComment = await api('POST', '/api/comments', {
+        headers: MEMBER2,
+        body: { post_id: postId, content: 'Bình luận cần quản trị hệ thống xóa' },
+    });
+    assert.equal(systemAdminComment.status, 201);
+    const systemAdminDelete = await api(
+        'DELETE',
+        `/api/comments/${systemAdminComment.json.data.comment_id}`,
+        { headers: ADMIN },
+    );
+    assert.equal(systemAdminDelete.status, 200);
 });
 
 test('POST /api/reactions: mỗi người một cảm xúc, thả lại là đổi loại (201 -> 200)', { skip }, async () => {

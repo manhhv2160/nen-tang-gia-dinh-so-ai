@@ -4,6 +4,8 @@ import { EnumBinder } from '../components/EnumBinder.js';
 import { ApiClient } from '../services/ApiClient.js';
 import { Labels } from '../constants/Enums.js';
 import { errorText } from '../utils/ErrorText.js';
+import { AppConfig } from '../constants/AppConfig.js';
+import { StorageHelper } from '../utils/StorageHelper.js';
 
 // ---- Lớp gọi API: để ngay trong file này (không thêm file mới) ----
 class AdminService extends ApiClient {
@@ -73,6 +75,38 @@ class ReportService extends ApiClient {
   }
 }
 
+class BackupService {
+  async download() {
+    const response = await fetch(`${AppConfig.API_BASE_URL}/admin/backup`, {
+      headers: { Authorization: `Bearer ${StorageHelper.getToken() ?? ''}` },
+    });
+    if (!response.ok) {
+      const payload = await response.json().catch(() => null);
+      throw new Error(payload?.message ?? 'Không tải được bản sao lưu.');
+    }
+    const filename = response.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/i)?.[1]
+      ?? 'familyconnect-backup.fcbak';
+    return { blob: await response.blob(), filename };
+  }
+
+  async restore(file) {
+    const response = await fetch(`${AppConfig.API_BASE_URL}/admin/restore`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${StorageHelper.getToken() ?? ''}`,
+        'Content-Type': 'application/octet-stream',
+        Accept: 'application/json',
+      },
+      body: file,
+    });
+    const payload = await response.json().catch(() => null);
+    if (!response.ok || !payload?.success) {
+      throw new Error(payload?.message ?? 'Không khôi phục được bản sao lưu.');
+    }
+    return payload;
+  }
+}
+
 const $ = (id) => document.getElementById(id);
 const pad = (x) => String(x).padStart(2, '0');
 const fmt = (iso) => {
@@ -102,18 +136,30 @@ function row(...cells) {
 }
 
 export class AdminController {
-  constructor({ admin, report } = {}) {
+  constructor({ admin, report, backup } = {}) {
     this.admin = admin ?? new AdminService();
     this.report = report ?? new ReportService();
+    this.backup = backup ?? new BackupService();
     this.auditPage = 1;
     this.auditTotalPages = 0;
     this.auditRequestId = 0;
   }
 
   async init() {
-    const user = AuthGuard.require('SYSTEM_ADMIN');
+    const user = AuthGuard.require('FAMILY_ADMIN');
     if (!user) return;
     this.me = user;
+    $('reports-family')?.addEventListener('change', () => this.loadReports());
+    $('reports-status')?.addEventListener('change', () => this.loadReports());
+
+    if (user.role !== 'SYSTEM_ADMIN') {
+      for (const section of document.querySelectorAll('[data-system-admin-only]')) {
+        section.hidden = true;
+      }
+      await this.loadReports();
+      return;
+    }
+
     $('users-search')?.addEventListener('click', () => this.loadUsers());
     $('users-q')?.addEventListener('keydown', (event) => {
       if (event.key === 'Enter') this.loadUsers();
@@ -122,8 +168,14 @@ export class AdminController {
     $('audit-search')?.addEventListener('click', () => this.searchAudit());
     $('audit-reset')?.addEventListener('click', () => this.resetAudit());
     $('family-create-form')?.addEventListener('submit', (event) => this.createFamily(event));
-    $('reports-family')?.addEventListener('change', () => this.loadReports());
-    $('reports-status')?.addEventListener('change', () => this.loadReports());
+    $('backup-download')?.addEventListener('click', () => this.downloadBackup());
+    $('backup-restore')?.addEventListener('click', () => this.restoreBackup());
+    $('backup-file')?.addEventListener('change', () => {
+      const file = $('backup-file')?.files?.[0];
+      const button = $('backup-restore');
+      if (button) button.disabled = !file;
+      if (file) this.#notice('backup-notice', `Đã chọn ${file.name}.`);
+    });
     await Promise.allSettled([this.loadUsers(), this.loadFamilies(), this.loadAudit(false), this.loadPending()]);
     await this.loadReports();
   }
@@ -133,6 +185,53 @@ export class AdminController {
     if (!box) return;
     box.textContent = message ?? '';
     box.hidden = !message;
+  }
+
+  async downloadBackup() {
+    const button = $('backup-download');
+    if (button) button.disabled = true;
+    this.#notice('backup-notice', 'Đang tạo bản sao lưu toàn bộ dữ liệu...');
+    try {
+      const { blob, filename } = await this.backup.download();
+      const url = URL.createObjectURL(blob);
+      const link = el('a');
+      link.href = url;
+      link.download = filename;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      this.#notice('backup-notice', 'Đã tải bản sao lưu FamilyConnect.');
+    } catch (error) {
+      this.#notice('backup-notice', errorText(error));
+    } finally {
+      if (button) button.disabled = false;
+    }
+  }
+
+  async restoreBackup() {
+    const input = $('backup-file');
+    const file = input?.files?.[0];
+    if (!file) {
+      this.#notice('backup-notice', 'Vui lòng chọn tệp sao lưu trước.');
+      return;
+    }
+    if (!globalThis.confirm(
+      `Khôi phục từ "${file.name}" sẽ thay thế toàn bộ 6 database và ảnh/tệp tải lên hiện tại. Thao tác không thể hoàn tác. Bạn đã tạo bản sao lưu dữ liệu hiện tại và muốn tiếp tục?`,
+    )) return;
+
+    const button = $('backup-restore');
+    if (button) button.disabled = true;
+    this.#notice('backup-notice', 'Đang kiểm tra và khôi phục dữ liệu. Không đóng trang...');
+    try {
+      await this.backup.restore(file);
+      input.value = '';
+      this.#notice('backup-notice', 'Đã khôi phục toàn bộ database và ảnh/tệp tải lên.');
+    } catch (error) {
+      this.#notice('backup-notice', errorText(error));
+    } finally {
+      if (button) button.disabled = !input?.files?.length;
+    }
   }
 
   // ---- Người dùng
@@ -389,21 +488,23 @@ export class AdminController {
       reject.addEventListener('click', () => this.#resolveReport(report, 'REJECTED', reject));
       actions.append(approve, reject);
     }
-    const remove = el('button', 'Xóa bình luận', 'btn danger small');
-    remove.type = 'button';
-    remove.addEventListener('click', async () => {
-      if (!globalThis.confirm(`Xóa bình luận của ${author}?`)) return;
-      remove.disabled = true;
-      try {
-        await this.admin.deleteComment(report.comment_id);
-        this.#notice('reports-notice', 'Đã xóa bình luận vi phạm.');
-        await this.loadReports();
-      } catch (err) {
-        remove.disabled = false;
-        this.#notice('reports-notice', errorText(err));
-      }
-    });
-    actions.append(remove);
+    if (this.me.role === 'SYSTEM_ADMIN') {
+      const remove = el('button', 'Xóa bình luận', 'btn danger small');
+      remove.type = 'button';
+      remove.addEventListener('click', async () => {
+        if (!globalThis.confirm(`Xóa bình luận của ${author}?`)) return;
+        remove.disabled = true;
+        try {
+          await this.admin.deleteComment(report.comment_id);
+          this.#notice('reports-notice', 'Đã xóa bình luận vi phạm.');
+          await this.loadReports();
+        } catch (err) {
+          remove.disabled = false;
+          this.#notice('reports-notice', errorText(err));
+        }
+      });
+      actions.append(remove);
+    }
     li.append(actions);
     return li;
   }

@@ -70,6 +70,7 @@ Khi nhà cung cấp AI lỗi, `ai-service` trả 503 với `code` là `AI_UNAVAI
 
 - "Thuộc dòng họ" nghĩa là tài khoản có một thành viên liên kết (`member.user_id`) trong dòng họ đó. Service kiểm tra qua `GET /internal/memberships` của `genealogy` và được lưu tạm tối đa 60 giây. FAMILY_ADMIN chỉ quản trị các dòng họ mà mình thuộc về.
 - Danh sách và truy vấn theo dòng họ bắt buộc có `family_id`; người không thuộc dòng họ đó nhận 403 (SYSTEM_ADMIN không bị yêu cầu).
+- Gateway cung cấp `GET /api/v1/admin/backup` và `POST /api/v1/admin/restore`, chỉ dành cho SYSTEM_ADMIN. Backup tải xuống dạng nhị phân `.fcbak`, gồm sáu database (`auth_db`, `genealogy_db`, `community_db`, `event_db`, `heritage_db`, `report_db`) và ảnh/tệp tải lên của sự kiện, di sản; giới hạn 1 GB. Restore gửi trực tiếp nội dung `.fcbak` với `Content-Type: application/octet-stream`. Gateway kiểm tra phiên bản, danh sách dữ liệu và SHA-256 trước khi ghi; khi restore, dữ liệu hiện tại bị thay thế theo từng database/thư mục nên có thể ở trạng thái một phần nếu có lỗi giữa chừng. Backup không gồm PostgreSQL roles, cấu hình/secret môi trường, Redis, RabbitMQ hoặc dữ liệu giám sát.
 
 ### 2.5 Danh sách: phân trang, lọc, sắp xếp
 
@@ -193,8 +194,8 @@ Tên người dùng không nằm trong các đối tượng trên. Frontend gom 
 | `DELETE /posts/:id` | Tác giả | Không. Xóa kèm bình luận và cảm xúc của bài | 200 null | 403, 404 |
 | `GET /comments` | Thành viên | `post_id`*. Sort `created_at`; mặc định tăng dần | 200 `Comment[]` | 400, 403 |
 | `POST /comments` | Thành viên | `post_id`*, `content`* | 201 `Comment` | 400, 403, 404 |
-| `PATCH /comments/:id` | Chính tác giả | `content` | 200 `Comment` | 400, 403, 404 |
-| `DELETE /comments/:id` | Tác giả hoặc quản trị dòng họ | Không | 200 null | 403, 404 |
+| `PATCH /comments/:id` | Tác giả hoặc quản trị dòng họ | `content` | 200 `Comment` | 400, 403, 404 |
+| `DELETE /comments/:id` | Tác giả hoặc quản trị hệ thống | Không | 200 null | 403, 404 |
 | `POST /comments/:id/reports` | Thành viên, không phải tác giả bình luận | `reason`*, `details` | 201 `CommentReport` (PENDING) | 400, 403, 404, 409 |
 | `GET /comments/reports` | Quản trị dòng họ | `family_id`*; lọc `status` (PENDING/RESOLVED/REJECTED), phân trang | 200 `CommentReport[]` kèm nội dung bình luận | 400, 403 |
 | `PATCH /comments/reports/:id` | Quản trị dòng họ | `status`* (RESOLVED hoặc REJECTED), `note` | 200 `CommentReport` đã xử lý | 400, 403, 404, 409 |
@@ -349,7 +350,7 @@ Route công khai không cần token: `POST /auth/register`, `POST /auth/login`, 
 
 - Quên mật khẩu, xác minh email, đổi mật khẩu: giao diện có liên kết "Quên mật khẩu?" nhưng chưa có endpoint.
 - Thư viện ảnh của sự kiện: `event` chưa có trường ảnh; đề xuất dùng `heritage` loại PHOTO.
-- Cấu hình hệ thống, sao lưu và khôi phục: làm bằng script, không có API.
+- Cấu hình hệ thống: quản lý bằng biến môi trường; không có API cấu hình động.
 - Nhật ký: `action`, `entity_type` và `audit_id` là phần bổ sung ngoài quy ước ban đầu; cần xác nhận và quy định giữ nhật ký bao lâu.
 - Dữ liệu mồ côi khi xóa người dùng hoặc dòng họ (bài đăng, sự kiện còn `user_id`, `family_id` cũ).
 - Thông báo đẩy khi nhắc lịch.

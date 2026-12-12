@@ -14,7 +14,7 @@ import { StorageHelper } from '../utils/StorageHelper.js';
     ['events', 'Sự kiện', 'events.html', Roles.FAMILY_MEMBER],
     ['heritage', 'Di sản số', 'heritage.html', Roles.FAMILY_MEMBER],
     ['profile', 'Hồ sơ cá nhân', 'profile.html'],
-    ['admin', 'Quản trị', 'admin.html', Roles.SYSTEM_ADMIN]
+    ['admin', 'Quản trị', 'admin.html', Roles.FAMILY_ADMIN]
   ];
   var storedUser = StorageHelper.getUser();
   var userData = storedUser && typeof storedUser === 'object' ? storedUser : {};
@@ -41,6 +41,9 @@ import { StorageHelper } from '../utils/StorageHelper.js';
   items.forEach(function (item) {
     var link = document.createElement('a');
     link.href = item[2];
+    if (item[0] === 'admin' && user.role !== Roles.SYSTEM_ADMIN) {
+      link.href += '#comment-reports';
+    }
     link.textContent = item[1];
     link.classList.toggle('active', item[0] === page);
     if (item[3]) {

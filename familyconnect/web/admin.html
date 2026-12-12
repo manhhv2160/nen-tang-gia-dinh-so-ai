@@ -10,9 +10,9 @@
 <div class="app">
 <aside class="sidebar" id="sidebar"></aside>
 <main class="main">
-<div class="page-head"><h1>Quản trị hệ thống</h1></div>
+<div class="page-head"><h1>Quản trị</h1></div>
 
-<section class="card"><h2>Quản lý người dùng</h2>
+<section class="card" data-system-admin-only><h2>Quản lý người dùng</h2>
   <p id="users-notice" class="page-message" role="status" aria-live="polite">Đang tải danh sách người dùng...</p>
   <div class="toolbar">
     <div><label for="users-q">Tìm kiếm</label><input id="users-q" type="search" placeholder="Tên hoặc email"></div>
@@ -27,7 +27,7 @@
   </table></div>
 </section>
 
-<section class="card"><h2>Dòng họ</h2>
+<section class="card" data-system-admin-only><h2>Dòng họ</h2>
   <p id="families-notice" class="page-message" role="status" aria-live="polite">Đang tải danh sách dòng họ...</p>
   <form id="family-create-form" class="form-grid">
     <div><label for="family-name">Tên dòng họ</label><input id="family-name" name="family_name" required maxlength="120" placeholder="VD: Dòng họ Nguyễn"></div>
@@ -42,11 +42,11 @@
 </section>
 
 <section class="grid">
-  <div class="card"><h2>Chờ xác minh thành viên (Tài khoản Khách)</h2>
+  <div class="card" data-system-admin-only><h2>Chờ xác minh thành viên (Tài khoản Khách)</h2>
     <p id="pending-notice" class="page-message" role="status" aria-live="polite"></p>
     <ul class="list" id="pending-list"><li class="muted">Đang tải...</li></ul>
   </div>
-  <div class="card"><h2>Kiểm duyệt báo cáo bình luận</h2>
+  <div class="card" id="comment-reports"><h2>Kiểm duyệt báo cáo bình luận</h2>
     <div class="toolbar">
       <div><label for="reports-family">Dòng họ</label><select id="reports-family"></select></div>
       <div><label for="reports-status">Trạng thái</label>
@@ -61,12 +61,26 @@
     <p id="reports-notice" class="page-message" role="status" aria-live="polite">Đang tải báo cáo...</p>
     <ul class="list" id="reports-list"><li class="muted">Đang tải...</li></ul>
   </div>
-  <div class="card"><h2>Sao lưu &amp; khôi phục</h2>
-    <p class="muted">Chức năng sao lưu/khôi phục cần thao tác hạ tầng (DB). Hiện chưa có API tự động.</p>
+  <div class="card" data-system-admin-only><h2>Sao lưu &amp; khôi phục</h2>
+    <p class="muted">Bản sao lưu bao gồm 6 database và ảnh/tệp tải lên của sự kiện, di sản. Tệp tối đa 1 GB.</p>
+    <p class="muted">Khôi phục sẽ thay thế dữ liệu hiện tại, có thể làm gián đoạn thao tác của thành viên và không thể hoàn tác. Hãy sao lưu trước khi khôi phục.</p>
+    <div class="row">
+      <button id="backup-download" type="button" class="btn">Tải bản sao lưu</button>
+    </div>
+    <div class="form-grid">
+      <div>
+        <label for="backup-file">Tệp FamilyConnect (.fcbak)</label>
+        <input id="backup-file" type="file" accept=".fcbak,application/octet-stream">
+      </div>
+      <div class="row" style="align-self:end">
+        <button id="backup-restore" type="button" class="btn danger" disabled>Khôi phục</button>
+      </div>
+    </div>
+    <p id="backup-notice" class="page-message" role="status" aria-live="polite"></p>
   </div>
 </section>
 
-<section class="card"><h2>Nhật ký hệ thống</h2>
+<section class="card" data-system-admin-only><h2>Nhật ký hệ thống</h2>
   <p id="audit-notice" class="page-message" role="status" aria-live="polite">Đang tải nhật ký...</p>
   <p id="audit-summary" class="page-message" role="status" aria-live="polite"></p>
   <div class="toolbar">
@@ -118,7 +132,7 @@
   <nav id="audit-pagination" class="pagination" aria-label="Phân trang nhật ký hệ thống"></nav>
 </section>
 
-<section class="card"><h2>Cấu hình hệ thống</h2>
+<section class="card" data-system-admin-only><h2>Cấu hình hệ thống</h2>
   <div class="form-grid">
     <div><label for="c-name">Tên hệ thống</label><input id="c-name" value="FamilyConnect" disabled></div>
     <div><label for="c-ttl">Thời hạn đăng nhập (giờ)</label><input id="c-ttl" type="number" value="8" disabled></div>

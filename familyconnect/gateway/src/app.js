@@ -7,6 +7,7 @@ const swaggerDocument = require('./config/swagger.js');
 
 const { verifyToken } = require('./middleware/auth.js');
 const { setupProxies, setupHealthProxies } = require('./proxy/index.js');
+const backupController = require('./controllers/BackupController.js');
 const requestLogger = require('./middleware/requestLogger.js');
 const { apiLimiter, loginLimiter } = require('./middleware/rateLimiter.js');
 const errorHandler = require('./middleware/errorHandler.js');
@@ -55,7 +56,7 @@ app.use(cors({
     origin: process.env.CORS_ORIGIN || 'http://localhost:3000',
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
     allowedHeaders: ['Content-Type', 'Authorization'],
-    exposedHeaders: ['X-Total-Count']
+    exposedHeaders: ['X-Total-Count', 'Content-Disposition']
 }));
 
 app.use(requestLogger);
@@ -108,6 +109,9 @@ setupHealthProxies(app);
 
 // Kiểm tra JWT
 app.use(verifyToken);
+
+app.get('/api/v1/admin/backup', backupController.requireSystemAdmin, backupController.downloadBackup);
+app.post('/api/v1/admin/restore', backupController.requireSystemAdmin, backupController.restoreBackup);
 
 // Chuyển tiếp request
 setupProxies(app);

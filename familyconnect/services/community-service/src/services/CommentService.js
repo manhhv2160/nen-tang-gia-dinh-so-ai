@@ -33,7 +33,14 @@ function assertCanModify(user, comment) {
     // Quản trị dòng họ được kiểm duyệt bình luận; requirePost đã xác nhận đúng dòng họ.
     if (roleAtLeast(user.role, Roles.FAMILY_ADMIN)) return;
     if (String(comment.user_id) !== String(user.userId)) {
-        throw forbidden('Chỉ tác giả hoặc quản trị dòng họ mới được sửa hoặc xóa bình luận');
+        throw forbidden('Chỉ tác giả hoặc quản trị dòng họ mới được sửa bình luận');
+    }
+}
+
+function assertCanDelete(user, comment) {
+    if (user.role === Roles.SYSTEM_ADMIN) return;
+    if (String(comment.user_id) !== String(user.userId)) {
+        throw forbidden('Chỉ tác giả hoặc quản trị hệ thống mới được xóa bình luận');
     }
 }
 
@@ -92,7 +99,7 @@ export async function remove(user, commentId) {
     const comment = await CommentRepository.findById(commentId);
     if (!comment) throw notFound('Comment not found');
     const post = await requirePost(user, comment.post_id);
-    assertCanModify(user, comment);
+    assertCanDelete(user, comment);
 
     if (!(await CommentRepository.remove(commentId))) throw notFound('Comment not found');
     sendAuditEvent({

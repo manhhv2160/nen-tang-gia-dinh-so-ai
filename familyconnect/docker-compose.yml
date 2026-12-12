@@ -61,9 +61,19 @@ services:
       HERITAGE_URL: http://heritage-service:3005
       AI_URL: http://ai-service:3006
       REPORT_URL: http://report-service:3007
+      BACKUP_PGHOST: db
+      BACKUP_PGPORT: 5432
+      BACKUP_PGUSER: ${POSTGRES_USER:-postgres}
+      BACKUP_PGPASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      BACKUP_EVENT_UPLOADS_DIR: /backup-data/event
+      BACKUP_HERITAGE_UPLOADS_DIR: /backup-data/heritage
+    volumes:
+      - event_uploads:/backup-data/event
+      - heritage_uploads:/backup-data/heritage
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:
+      - db
       - auth-service
       - genealogy-service
       - community-service
@@ -158,6 +168,8 @@ services:
       DATABASE_URL: postgres://heritage_svc:heritage_dev_pw@db:5432/heritage_db
       GENEALOGY_URL: http://genealogy-service:3002
       RABBITMQ_URL: amqp://${RABBITMQ_USER:-familyconnect}:${RABBITMQ_PASSWORD:-familyconnect_dev_pw}@rabbitmq:5672
+    volumes:
+      - heritage_uploads:/app/services/heritage-service/uploads
     depends_on:
       rabbitmq:
         condition: service_healthy
@@ -238,3 +250,4 @@ volumes:
   event_uploads:
   rabbitmq_data:
     name: familyconnect_rabbitmq_data
+  heritage_uploads:
