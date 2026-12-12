@@ -1,4 +1,4 @@
-# PostgreSQL dùng cổng 5434 trên host; ứng dụng trong Docker kết nối qua db:5432.
+# PostgreSQL dùng cổng 5434 trên host; các ứng dụng trong Docker kết nối qua db:5432.
 name: familyconnect
 services:
   db:
@@ -6,7 +6,7 @@ services:
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
-    
+
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d postgres"]
       interval: 5s
@@ -129,7 +129,6 @@ services:
       report-service:
         condition: service_started
 
-
   event-service:
     build:
       context: .
@@ -147,7 +146,6 @@ services:
         condition: service_started
       rabbitmq:
         condition: service_healthy
-
 
   heritage-service:
     build:
@@ -228,7 +226,8 @@ services:
       - "127.0.0.1:3008:3000"
     depends_on:
       - prometheus
-  # Apache NiFi 
+
+  # Apache NiFi (ETL/batch nền). KHÔNG dùng trong request nghiệp vụ đồng bộ.
   nifi:
     image: apache/nifi:2.0.0
     environment:
@@ -252,6 +251,7 @@ services:
     restart: unless-stopped
 
   # Worker nền xử lý export job PENDING (đồng hành NiFi). Không nằm trên request đồng bộ.
+  # Dùng lại report-service image + REPORT_ETL_WORKER=true (không cần file worker riêng).
   report-etl-worker:
     build:
       context: .
