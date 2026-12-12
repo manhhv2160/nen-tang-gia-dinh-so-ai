@@ -6,7 +6,6 @@ services:
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
-    
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d postgres"]
       interval: 5s
@@ -139,7 +138,6 @@ services:
       report-service:
         condition: service_started
 
-
   event-service:
     build:
       context: .
@@ -158,7 +156,6 @@ services:
       rabbitmq:
         condition: service_healthy
 
-
   heritage-service:
     build:
       context: .
@@ -168,6 +165,7 @@ services:
       DATABASE_URL: postgres://heritage_svc:heritage_dev_pw@db:5432/heritage_db
       GENEALOGY_URL: http://genealogy-service:3002
       RABBITMQ_URL: amqp://${RABBITMQ_USER:-familyconnect}:${RABBITMQ_PASSWORD:-familyconnect_dev_pw}@rabbitmq:5672
+      UPLOAD_DIR: /app/services/heritage-service/uploads
     volumes:
       - heritage_uploads:/app/services/heritage-service/uploads
     depends_on:
@@ -241,13 +239,12 @@ services:
     depends_on:
       - prometheus
 
-
 volumes:
   pgdata5434:
     name: familyconnect_pgdata_5434
   prometheus_data:
   grafana_data:
   event_uploads:
+  heritage_uploads:
   rabbitmq_data:
     name: familyconnect_rabbitmq_data
-  heritage_uploads:
