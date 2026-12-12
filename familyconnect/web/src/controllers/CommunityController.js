@@ -259,6 +259,7 @@ export class CommunityController {
   }
 
   async #deleteComment(postId, commentId, message) {
+    if (!globalThis.confirm('Xóa bình luận này?')) return;
     if (String(this.reportingCommentId) === String(commentId)) {
       this.reportingCommentId = null;
     }
@@ -486,6 +487,17 @@ export class CommunityController {
           report.dataset.commentId = comment.comment_id;
           report.textContent = 'Báo cáo';
           actions.appendChild(report);
+        }
+
+        // Quản trị dòng họ xử lý bình luận vi phạm ngay tại bảng tin.
+        if (!isMine && canModerate) {
+          const remove = document.createElement('button');
+          remove.type = 'button';
+          remove.className = 'btn small secondary';
+          remove.dataset.action = 'delete-comment';
+          remove.dataset.commentId = comment.comment_id;
+          remove.textContent = 'Xóa';
+          actions.appendChild(remove);
         }
 
         meta.appendChild(actions);

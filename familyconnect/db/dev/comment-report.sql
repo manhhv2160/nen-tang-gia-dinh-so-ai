@@ -7,6 +7,9 @@ CREATE TABLE IF NOT EXISTS comment_report (
     details VARCHAR(1000),
     status VARCHAR(20) NOT NULL DEFAULT 'PENDING'
         CHECK (status IN ('PENDING', 'RESOLVED', 'REJECTED')),
+    resolved_by BIGINT,
+    resolved_at TIMESTAMPTZ,
+    resolution_note VARCHAR(1000),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE (comment_id, user_id)
@@ -14,3 +17,8 @@ CREATE TABLE IF NOT EXISTS comment_report (
 
 CREATE INDEX IF NOT EXISTS comment_report_comment_idx ON comment_report (comment_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS comment_report_status_idx ON comment_report (status, created_at DESC);
+
+-- Bổ sung cho bản đã tạo trước khi có chức năng xử lý báo cáo (idempotent).
+ALTER TABLE comment_report ADD COLUMN IF NOT EXISTS resolved_by BIGINT;
+ALTER TABLE comment_report ADD COLUMN IF NOT EXISTS resolved_at TIMESTAMPTZ;
+ALTER TABLE comment_report ADD COLUMN IF NOT EXISTS resolution_note VARCHAR(1000);

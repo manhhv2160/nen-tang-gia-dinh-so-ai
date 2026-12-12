@@ -37,6 +37,9 @@ CREATE TABLE comment_report (
     details VARCHAR(1000),
     status VARCHAR(20) NOT NULL DEFAULT 'PENDING'
         CHECK (status IN ('PENDING', 'RESOLVED', 'REJECTED')),
+    resolved_by BIGINT,
+    resolved_at TIMESTAMPTZ,
+    resolution_note VARCHAR(1000),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE (comment_id, user_id)

@@ -51,6 +51,19 @@ class AdminService extends ApiClient {
   deleteUser(userId) {
     return this.delete(`/users/${userId}`);
   }
+
+  /** Báo cáo bình luận của một dòng họ (quản trị dòng họ xử lý). */
+  commentReports(familyId, status) {
+    return this.get('/comments/reports', { query: { family_id: familyId, status } });
+  }
+
+  resolveCommentReport(reportId, payload) {
+    return this.patch(`/comments/reports/${reportId}`, payload);
+  }
+
+  deleteComment(commentId) {
+    return this.delete(`/comments/${commentId}`);
+  }
 }
 
 class ReportService extends ApiClient {
@@ -67,8 +80,9 @@ const fmt = (iso) => {
   return Number.isNaN(d.getTime()) ? String(iso)
     : `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
-const ACTION_TEXT = { CREATE: 'Tạo mới', UPDATE: 'Cập nhật', DELETE: 'Xóa', LOGIN: 'Đăng nhập', LOGIN_FAILED: 'Đăng nhập sai', ROLE_CHANGE: 'Đổi vai trò', VERIFY: 'Xác minh' };
-const ENTITY_TEXT = { USER: 'Tài khoản', FAMILY: 'Dòng họ', BRANCH: 'Nhánh', MEMBER: 'Thành viên', RELATIONSHIP: 'Quan hệ', MARRIAGE: 'Hôn nhân', POST: 'Bài đăng', COMMENT: 'Bình luận', REACTION: 'Cảm xúc', EVENT: 'Sự kiện', RSVP: 'Phản hồi', HERITAGE: 'Di sản' };
+const ACTION_TEXT = { CREATE: 'Tạo mới', UPDATE: 'Cập nhật', DELETE: 'Xóa', REPORT: 'Báo cáo', RESOLVE: 'Xử lý báo cáo', LOGIN: 'Đăng nhập', LOGIN_FAILED: 'Đăng nhập sai', ROLE_CHANGE: 'Đổi vai trò', VERIFY: 'Xác minh' };
+const ENTITY_TEXT = { USER: 'Tài khoản', FAMILY: 'Dòng họ', BRANCH: 'Nhánh', MEMBER: 'Thành viên', RELATIONSHIP: 'Quan hệ', MARRIAGE: 'Hôn nhân', POST: 'Bài đăng', COMMENT: 'Bình luận', COMMENT_REPORT: 'Báo cáo bình luận', REACTION: 'Cảm xúc', EVENT: 'Sự kiện', RSVP: 'Phản hồi', HERITAGE: 'Di sản' };
+const REPORT_STATUS_TEXT = { PENDING: 'Chờ xử lý', RESOLVED: 'Đã duyệt', REJECTED: 'Đã từ chối' };
 const PAGE_SIZE = 10;
 
 function el(tag, text, className) {
@@ -108,7 +122,10 @@ export class AdminController {
     $('audit-search')?.addEventListener('click', () => this.searchAudit());
     $('audit-reset')?.addEventListener('click', () => this.resetAudit());
     $('family-create-form')?.addEventListener('submit', (event) => this.createFamily(event));
+    $('reports-family')?.addEventListener('change', () => this.loadReports());
+    $('reports-status')?.addEventListener('change', () => this.loadReports());
     await Promise.allSettled([this.loadUsers(), this.loadFamilies(), this.loadAudit(false), this.loadPending()]);
+    await this.loadReports();
   }
 
   #notice(id, message) {
@@ -306,6 +323,102 @@ export class AdminController {
     } catch (err) {
       list.append(el('li', 'Không tải được danh sách', 'muted'));
       this.#notice('pending-notice', errorText(err));
+    }
+  }
+
+  // ---- Kiểm duyệt báo cáo bình luận
+  async loadReports() {
+    const list = $('reports-list');
+    const familySelect = $('reports-family');
+    if (!list || !familySelect) return;
+    this.#notice('reports-notice', 'Đang tải báo cáo...');
+    try {
+      if (!familySelect.options.length) {
+        const families = await this.admin.families();
+        familySelect.replaceChildren();
+        for (const family of families) {
+          const option = el('option', family.family_name);
+          option.value = family.family_id;
+          familySelect.append(option);
+        }
+      }
+      const familyId = familySelect.value;
+      if (!familyId) {
+        list.replaceChildren(el('li', 'Chưa có dòng họ nào.', 'muted'));
+        this.#notice('reports-notice', '');
+        return;
+      }
+
+      const reports = await this.admin.commentReports(familyId, $('reports-status')?.value ?? 'PENDING');
+      list.replaceChildren();
+      if (!reports.length) {
+        list.append(el('li', 'Không có báo cáo nào.', 'muted'));
+        this.#notice('reports-notice', '');
+        return;
+      }
+
+      let names = new Map();
+      try {
+        names = await this.admin.lookupNames(reports.flatMap((r) => [r.user_id, r.comment_author_id]));
+      } catch { /* giữ tên dạng #id */ }
+      for (const report of reports) list.append(this.#reportRow(report, names));
+      this.#notice('reports-notice', `${reports.length} báo cáo.`);
+    } catch (err) {
+      list.replaceChildren(el('li', 'Không tải được danh sách báo cáo.', 'muted'));
+      this.#notice('reports-notice', errorText(err));
+    }
+  }
+
+  #reportRow(report, names) {
+    const li = el('li');
+    const reporter = names.get(String(report.user_id)) || `#${report.user_id}`;
+    const author = names.get(String(report.comment_author_id)) || `#${report.comment_author_id}`;
+    li.append(el('div', `${Labels.CommentReportReasons[report.reason] ?? report.reason} · ${reporter} báo cáo · ${fmt(report.created_at)}`));
+    li.append(el('div', `Bình luận của ${author}: "${report.comment_content}"`, 'muted'));
+    if (report.details) li.append(el('div', `Mô tả: ${report.details}`, 'muted'));
+    li.append(el('span', REPORT_STATUS_TEXT[report.status] ?? report.status, `badge ${report.status === 'PENDING' ? 'warn' : 'ok'}`));
+    if (report.resolution_note) li.append(el('div', `Ghi chú: ${report.resolution_note}`, 'muted'));
+
+    const actions = el('span', undefined, 'row');
+    if (report.status === 'PENDING') {
+      const approve = el('button', 'Duyệt', 'btn small');
+      approve.type = 'button';
+      approve.addEventListener('click', () => this.#resolveReport(report, 'RESOLVED', approve));
+      const reject = el('button', 'Từ chối', 'btn secondary small');
+      reject.type = 'button';
+      reject.addEventListener('click', () => this.#resolveReport(report, 'REJECTED', reject));
+      actions.append(approve, reject);
+    }
+    const remove = el('button', 'Xóa bình luận', 'btn danger small');
+    remove.type = 'button';
+    remove.addEventListener('click', async () => {
+      if (!globalThis.confirm(`Xóa bình luận của ${author}?`)) return;
+      remove.disabled = true;
+      try {
+        await this.admin.deleteComment(report.comment_id);
+        this.#notice('reports-notice', 'Đã xóa bình luận vi phạm.');
+        await this.loadReports();
+      } catch (err) {
+        remove.disabled = false;
+        this.#notice('reports-notice', errorText(err));
+      }
+    });
+    actions.append(remove);
+    li.append(actions);
+    return li;
+  }
+
+  async #resolveReport(report, status, button) {
+    const note = globalThis.prompt('Ghi chú xử lý (không bắt buộc):', '');
+    if (note === null) return;
+    button.disabled = true;
+    try {
+      await this.admin.resolveCommentReport(report.report_id, { status, note: note.trim() || undefined });
+      this.#notice('reports-notice', status === 'RESOLVED' ? 'Đã duyệt báo cáo.' : 'Đã từ chối báo cáo.');
+      await this.loadReports();
+    } catch (err) {
+      button.disabled = false;
+      this.#notice('reports-notice', errorText(err));
     }
   }
 

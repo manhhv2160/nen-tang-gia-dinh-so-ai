@@ -22,11 +22,13 @@ const MEMBERSHIPS = {
     6: [{ family_id: '1', member_id: '2', is_verified: true }],
     7: [{ family_id: '2', member_id: '3', is_verified: true }],
     8: [{ family_id: '1', member_id: '4', is_verified: false }],
+    10: [{ family_id: '1', member_id: '5', is_verified: true }],
 };
 
 const AUTHOR = { 'X-User-Id': '5', 'X-User-Role': 'FAMILY_MEMBER' };
 const MEMBER2 = { 'X-User-Id': '6', 'X-User-Role': 'FAMILY_MEMBER' };
 const OUTSIDER = { 'X-User-Id': '7', 'X-User-Role': 'FAMILY_MEMBER' };
+const FAMILY_ADMIN = { 'X-User-Id': '10', 'X-User-Role': 'FAMILY_ADMIN' };
 const ADMIN = { 'X-User-Id': '9', 'X-User-Role': 'SYSTEM_ADMIN' };
 const GUEST = { 'X-User-Id': '5', 'X-User-Role': 'GUEST' };
 
@@ -297,6 +299,71 @@ test('POST /api/comments/:id/reports: chặn tự báo cáo, trùng, lưu reason
     assert.equal(item.report_count, 1);
 });
 
+test('GET/PATCH /api/comments/reports: quản trị dòng họ xem và xử lý báo cáo', { skip }, async () => {
+    const forbidden = await api('GET', '/api/comments/reports?family_id=1', { headers: MEMBER2 });
+    assert.equal(forbidden.status, 403, 'thành viên thường không được xem báo cáo');
+
+    const missing = await api('GET', '/api/comments/reports', { headers: FAMILY_ADMIN });
+    assert.equal(missing.status, 400);
+    assert.ok(missing.json.data.fields.family_id);
+
+    const otherFamily = await api('GET', '/api/comments/reports?family_id=2', { headers: FAMILY_ADMIN });
+    assert.equal(otherFamily.status, 403, 'quản trị dòng họ khác không được xem báo cáo');
+
+    const list = await api('GET', '/api/comments/reports?family_id=1&status=PENDING', { headers: FAMILY_ADMIN });
+    assert.equal(list.status, 200);
+    assert.notEqual(list.headers.get('x-total-count'), null);
+    const report = list.json.data.find((r) => String(r.comment_id) === String(commentId));
+    assert.ok(report, 'thiếu báo cáo của bình luận');
+    assert.equal(report.comment_content, 'Em tham gia ạ (đã sửa).');
+    assert.equal(report.status, 'PENDING');
+    assert.equal(report.family_id, '1');
+
+    const notAdmin = await api('PATCH', `/api/comments/reports/${report.report_id}`, {
+        headers: MEMBER2,
+        body: { status: 'RESOLVED' },
+    });
+    assert.equal(notAdmin.status, 403);
+
+    const badStatus = await api('PATCH', `/api/comments/reports/${report.report_id}`, {
+        headers: FAMILY_ADMIN,
+        body: { status: 'PENDING' },
+    });
+    assert.equal(badStatus.status, 400);
+    assert.ok(badStatus.json.data.fields.status);
+
+    const resolved = await api('PATCH', `/api/comments/reports/${report.report_id}`, {
+        headers: FAMILY_ADMIN,
+        body: { status: 'RESOLVED', note: 'Đã kiểm tra' },
+    });
+    assert.equal(resolved.status, 200);
+    assert.equal(resolved.json.data.status, 'RESOLVED');
+    assert.equal(resolved.json.data.resolved_by, '10');
+    assert.equal(resolved.json.data.resolution_note, 'Đã kiểm tra');
+    assert.ok(resolved.json.data.resolved_at);
+
+    const again = await api('PATCH', `/api/comments/reports/${report.report_id}`, {
+        headers: FAMILY_ADMIN,
+        body: { status: 'REJECTED' },
+    });
+    assert.equal(again.status, 409, 'báo cáo đã xử lý không được xử lý lại');
+
+    const resolvedList = await api('GET', '/api/comments/reports?family_id=1&status=RESOLVED', { headers: FAMILY_ADMIN });
+    assert.equal(resolvedList.status, 200);
+    assert.ok(resolvedList.json.data.some((r) => String(r.report_id) === String(report.report_id)));
+});
+
+test('DELETE /api/comments/:id: quản trị dòng họ xóa được bình luận vi phạm', { skip }, async () => {
+    const created = await api('POST', '/api/comments', {
+        headers: MEMBER2,
+        body: { post_id: postId, content: 'Bình luận vi phạm' },
+    });
+    assert.equal(created.status, 201);
+
+    const removed = await api('DELETE', `/api/comments/${created.json.data.comment_id}`, { headers: FAMILY_ADMIN });
+    assert.equal(removed.status, 200);
+});
+
 test('POST /api/reactions: mỗi người một cảm xúc, thả lại là đổi loại (201 -> 200)', { skip }, async () => {
     const first = await api('POST', '/api/reactions', { body: { post_id: postId, reaction_type: 'LOVE' } });
     assert.equal(first.status, 201);
@@ -400,7 +467,7 @@ test('mỗi thao tác ghi đều gửi sự kiện audit sang report-service', {
     // AuditClient gửi không chờ kết quả, nên đợi một nhịp trước khi kiểm tra.
     await new Promise((resolve) => setTimeout(resolve, 200));
     const actions = auditEvents.map((event) => `${event.action} ${event.entity_type}`);
-    for (const expected of ['CREATE POST', 'UPDATE POST', 'CREATE COMMENT', 'CREATE REACTION', 'DELETE POST', 'REPORT COMMENT']) {
+    for (const expected of ['CREATE POST', 'UPDATE POST', 'CREATE COMMENT', 'CREATE REACTION', 'DELETE POST', 'REPORT COMMENT', 'RESOLVE COMMENT_REPORT']) {
         assert.ok(actions.includes(expected), `thiếu sự kiện ${expected} (đã có: ${actions.join(', ')})`);
     }
 });

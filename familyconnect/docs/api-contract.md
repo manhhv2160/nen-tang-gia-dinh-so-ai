@@ -105,8 +105,8 @@ Tiền tố `/api/v1`. Thêm trường mới vào response hoặc thêm endpoint
 | `reaction_type` | LIKE, LOVE, HAHA, WOW, SAD, ANGRY |
 | `status` của RSVP | ATTENDING, DECLINED, MAYBE |
 | `heritage_type` | HISTORICAL_DOC, STORY, OUTSTANDING_MEMBER, PHOTO |
-| `action` của nhật ký (thêm mới) | CREATE, UPDATE, DELETE, LOGIN, LOGIN_FAILED, ROLE_CHANGE, VERIFY |
-| `entity_type` của nhật ký (thêm mới) | USER, FAMILY, BRANCH, MEMBER, RELATIONSHIP, MARRIAGE, POST, COMMENT, REACTION, EVENT, RSVP, HERITAGE |
+| `action` của nhật ký (thêm mới) | CREATE, UPDATE, DELETE, REPORT, RESOLVE, LOGIN, LOGIN_FAILED, ROLE_CHANGE, VERIFY |
+| `entity_type` của nhật ký (thêm mới) | USER, FAMILY, BRANCH, MEMBER, RELATIONSHIP, MARRIAGE, POST, COMMENT, COMMENT_REPORT, REACTION, EVENT, RSVP, HERITAGE |
 | `relation` của truy vấn quan hệ (thêm mới) | SELF, SPOUSE, PARENT, CHILD, SIBLING, GRANDPARENT, GRANDCHILD, UNCLE_AUNT, NIECE_NEPHEW, COUSIN, OTHER, NONE |
 
 ## 4. Đối tượng dữ liệu
@@ -121,7 +121,7 @@ Tiền tố `/api/v1`. Thêm trường mới vào response hoặc thêm endpoint
 | `Marriage` | `marriage_id` id, `spouse_1_member_id` id, `spouse_2_member_id` id, `marriage_date`? date, `status`, `created_at`, `updated_at` |
 | `Post` | `post_id` id, `family_id` id, `user_id` id, `post_type`, `title`?, `content`, `comment_count` số nguyên, `reaction_counts` đối tượng (khóa là các `reaction_type`, giá trị là số nguyên), `my_reaction`? (phản ứng của người đang gọi), `is_edited` boolean, `created_at`, `updated_at` |
 | `Comment` | `comment_id` id, `post_id` id, `user_id` id, `content`, `is_edited` boolean, `reported_by_me` boolean, `report_count` số nguyên, `created_at`, `updated_at` |
-| `CommentReport` | `report_id` id, `comment_id` id, `user_id` id, `reason`, `details`?, `status`, `created_at`, `updated_at` |
+| `CommentReport` | `report_id` id, `comment_id` id, `user_id` id (người báo cáo), `reason`, `details`?, `status` (PENDING/RESOLVED/REJECTED), `resolved_by`? id (quản trị xử lý), `resolved_at`? ts, `resolution_note`?, `created_at`, `updated_at`. Khi trả danh sách cho quản trị còn kèm `comment_content`, `comment_author_id`, `post_id`, `family_id` |
 | `Reaction` | `reaction_id` id, `post_id` id, `user_id` id, `reaction_type`, `created_at`, `updated_at` |
 | `Event` | `event_id` id, `family_id` id, `user_id` id (người tổ chức), `title`, `description`?, `location`?, `start_time` ts, `end_time`? ts, `rsvp_counts` đối tượng (khóa là các `status` RSVP), `my_rsvp`? (phản hồi của người đang gọi), `created_at`, `updated_at` |
 | `Rsvp` | `rsvp_id` id, `event_id` id, `user_id` id, `status`, `created_at`, `updated_at` |
@@ -194,13 +194,17 @@ Tên người dùng không nằm trong các đối tượng trên. Frontend gom 
 | `GET /comments` | Thành viên | `post_id`*. Sort `created_at`; mặc định tăng dần | 200 `Comment[]` | 400, 403 |
 | `POST /comments` | Thành viên | `post_id`*, `content`* | 201 `Comment` | 400, 403, 404 |
 | `PATCH /comments/:id` | Chính tác giả | `content` | 200 `Comment` | 400, 403, 404 |
-| `DELETE /comments/:id` | Tác giả | Không | 200 null | 403, 404 |
-| `POST /comments/:id/reports` | Thành viên, không phải tác giả bình luận | `reason`*, `details` | 201 `CommentReport` | 400, 403, 404, 409 |
+| `DELETE /comments/:id` | Tác giả hoặc quản trị dòng họ | Không | 200 null | 403, 404 |
+| `POST /comments/:id/reports` | Thành viên, không phải tác giả bình luận | `reason`*, `details` | 201 `CommentReport` (PENDING) | 400, 403, 404, 409 |
+| `GET /comments/reports` | Quản trị dòng họ | `family_id`*; lọc `status` (PENDING/RESOLVED/REJECTED), phân trang | 200 `CommentReport[]` kèm nội dung bình luận | 400, 403 |
+| `PATCH /comments/reports/:id` | Quản trị dòng họ | `status`* (RESOLVED hoặc REJECTED), `note` | 200 `CommentReport` đã xử lý | 400, 403, 404, 409 |
 | `GET /reactions` | Thành viên | `post_id`* | 200 `Reaction[]` | 400, 403 |
 | `POST /reactions` | Thành viên | `post_id`*, `reaction_type` (mặc định LIKE). Mỗi người một cảm xúc cho mỗi bài: đã có thì đổi loại | 201 `Reaction` (tạo mới) hoặc 200 (đổi loại) | 400, 403, 404 |
 | `DELETE /reactions/:id` | Chính người thả | Không | 200 null | 403, 404 |
 
 Với bình luận và cảm xúc, service tra `post_id` để biết `family_id` rồi kiểm tra người gọi có thuộc dòng họ đó không.
+
+Quản trị dòng họ xem báo cáo qua `GET /comments/reports` (lọc theo `family_id` mình quản lý), sau đó `PATCH /comments/reports/:id` với `status` `RESOLVED` (đồng ý xử lý) hoặc `REJECTED` (không vi phạm). Mỗi báo cáo chỉ xử lý một lần; lần thứ hai trả 409. Thao tác xử lý ghi audit `RESOLVE COMMENT_REPORT`. Quản trị dòng họ cũng được xóa bình luận vi phạm trong dòng họ mình.
 
 `is_edited` là trường chỉ đọc do service tính (`updated_at > created_at`): `false` khi vừa tạo, `true` sau lần `PATCH` đầu tiên. Giao diện dùng cờ này để hiện nhãn **"đã chỉnh sửa"** cạnh bài viết/bình luận đã sửa.
 
@@ -355,4 +359,5 @@ Route công khai không cần token: `POST /auth/register`, `POST /auth/login`, 
 | Ngày | Người | Thay đổi |
 |---|---|---|
 | 12/12/2026 | Nhóm 3 | RabbitMQ cho sự kiện nhật ký (exchange/queue/DLQ) và Swagger endpoint báo cáo bình luận |
+| 12/12/2026 | Nhóm 3 | Quản trị dòng họ xử lý báo cáo bình luận: `GET /comments/reports`, `PATCH /comments/reports/:id`, xóa bình luận vi phạm |
 | | | Bản đề xuất đầu tiên |

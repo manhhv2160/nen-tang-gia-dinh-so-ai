@@ -46,8 +46,20 @@
     <p id="pending-notice" class="page-message" role="status" aria-live="polite"></p>
     <ul class="list" id="pending-list"><li class="muted">Đang tải...</li></ul>
   </div>
-  <div class="card"><h2>Kiểm duyệt nội dung</h2>
-    <ul class="list"><li class="muted">Chức năng kiểm duyệt báo cáo sẽ được bổ sung khi có API báo cáo nội dung.</li></ul>
+  <div class="card"><h2>Kiểm duyệt báo cáo bình luận</h2>
+    <div class="toolbar">
+      <div><label for="reports-family">Dòng họ</label><select id="reports-family"></select></div>
+      <div><label for="reports-status">Trạng thái</label>
+        <select id="reports-status">
+          <option value="PENDING">Chờ xử lý</option>
+          <option value="RESOLVED">Đã duyệt</option>
+          <option value="REJECTED">Đã từ chối</option>
+          <option value="">Tất cả</option>
+        </select>
+      </div>
+    </div>
+    <p id="reports-notice" class="page-message" role="status" aria-live="polite">Đang tải báo cáo...</p>
+    <ul class="list" id="reports-list"><li class="muted">Đang tải...</li></ul>
   </div>
   <div class="card"><h2>Sao lưu &amp; khôi phục</h2>
     <p class="muted">Chức năng sao lưu/khôi phục cần thao tác hạ tầng (DB). Hiện chưa có API tự động.</p>
@@ -66,6 +78,8 @@
         <option value="CREATE">Tạo mới</option>
         <option value="UPDATE">Cập nhật</option>
         <option value="DELETE">Xóa</option>
+        <option value="REPORT">Báo cáo</option>
+        <option value="RESOLVE">Xử lý báo cáo</option>
         <option value="LOGIN">Đăng nhập</option>
         <option value="LOGIN_FAILED">Đăng nhập sai</option>
         <option value="ROLE_CHANGE">Đổi vai trò</option>
@@ -83,6 +97,7 @@
         <option value="MARRIAGE">Hôn nhân</option>
         <option value="POST">Bài đăng</option>
         <option value="COMMENT">Bình luận</option>
+        <option value="COMMENT_REPORT">Báo cáo bình luận</option>
         <option value="REACTION">Cảm xúc</option>
         <option value="EVENT">Sự kiện</option>
         <option value="RSVP">Phản hồi</option>

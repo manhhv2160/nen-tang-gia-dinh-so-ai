@@ -1,4 +1,4 @@
-import { CommentReportReasons, Roles } from '../../../../shared/src/enums.js';
+import { CommentReportReasons, Roles, roleAtLeast } from '../../../../shared/src/enums.js';
 import { sendAuditEvent } from '../clients/AuditClient.js';
 import * as CommentReportRepository from '../repositories/CommentReportRepository.js';
 import * as CommentRepository from '../repositories/CommentRepository.js';
@@ -7,6 +7,7 @@ import { assertFamilyAccess } from './access.js';
 import { conflict, forbidden, notFound } from '../utils/errors.js';
 import {
     failValidation,
+    parseChoice,
     parseEnum,
     parseId,
     parseOptionalText,
@@ -16,6 +17,9 @@ import {
 
 const CONTENT_MAX = 5000;
 const REPORT_DETAILS_MAX = 1000;
+const REPORT_NOTE_MAX = 1000;
+const REPORT_STATUSES = ['PENDING', 'RESOLVED', 'REJECTED'];
+const RESOLVE_STATUSES = ['RESOLVED', 'REJECTED'];
 
 /** Bình luận không có family_id riêng: lấy family_id từ bài viết rồi mới kiểm tra quyền. */
 async function requirePost(user, postId) {
@@ -26,9 +30,10 @@ async function requirePost(user, postId) {
 }
 
 function assertCanModify(user, comment) {
-    if (user.role === Roles.SYSTEM_ADMIN) return;
+    // Quản trị dòng họ được kiểm duyệt bình luận; requirePost đã xác nhận đúng dòng họ.
+    if (roleAtLeast(user.role, Roles.FAMILY_ADMIN)) return;
     if (String(comment.user_id) !== String(user.userId)) {
-        throw forbidden('Chỉ tác giả mới được sửa hoặc xóa bình luận');
+        throw forbidden('Chỉ tác giả hoặc quản trị dòng họ mới được sửa hoặc xóa bình luận');
     }
 }
 
@@ -146,4 +151,52 @@ export async function report(user, commentId, body) {
     });
 
     return report;
+}
+
+/** Danh sách báo cáo bình luận của một dòng họ (quản trị dòng họ xử lý). */
+export async function listReports(user, query) {
+    const familyId = parseId(query.family_id, 'family_id');
+    await assertFamilyAccess(user, familyId, Roles.FAMILY_ADMIN);
+    const status = parseChoice(query.status, 'status', REPORT_STATUSES);
+    return CommentReportRepository.listByFamily(familyId, {
+        status: status ?? null,
+        ...parsePagination(query, 50),
+    });
+}
+
+/** Duyệt hoặc từ chối một báo cáo; chỉ xử lý báo cáo đang PENDING. */
+export async function resolveReport(user, reportId, body) {
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+        failValidation({ body: 'must be an object' });
+    }
+
+    const report = await CommentReportRepository.findById(reportId);
+    if (!report) throw notFound('Report not found');
+    await assertFamilyAccess(user, report.family_id, Roles.FAMILY_ADMIN);
+
+    if (report.status !== 'PENDING') {
+        throw conflict('Báo cáo đã được xử lý');
+    }
+    if (body.status === undefined) {
+        failValidation({ status: 'required' });
+    }
+    const status = parseChoice(body.status, 'status', RESOLVE_STATUSES);
+    const note = parseOptionalText(body.note, 'note', REPORT_NOTE_MAX) ?? null;
+
+    const updated = await CommentReportRepository.resolve(reportId, {
+        status,
+        resolvedBy: user.userId,
+        note,
+    });
+    if (!updated) throw conflict('Báo cáo đã được xử lý');
+
+    sendAuditEvent({
+        userId: user.userId,
+        action: 'RESOLVE',
+        entityType: 'COMMENT_REPORT',
+        entityId: reportId,
+        familyId: report.family_id,
+    });
+
+    return updated;
 }

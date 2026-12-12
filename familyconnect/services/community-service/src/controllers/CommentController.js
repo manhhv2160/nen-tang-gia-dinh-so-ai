@@ -27,3 +27,14 @@ export async function report(req, res) {
     const report = await CommentService.report(req.user, parseId(req.params.id), req.body);
     return ApiResponse.created(res, report, 'Comment reported');
 }
+
+export async function listReports(req, res) {
+    const { rows, total } = await CommentService.listReports(req.user, req.query);
+    res.set('X-Total-Count', String(total));
+    return ApiResponse.ok(res, rows);
+}
+
+export async function resolveReport(req, res) {
+    const report = await CommentService.resolveReport(req.user, parseId(req.params.id, 'reportId'), req.body);
+    return ApiResponse.ok(res, report, 'Report resolved');
+}

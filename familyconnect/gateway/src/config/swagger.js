@@ -196,6 +196,25 @@ const paths = {
             body: body({ reason: str('SPAM'), details: str('Nội dung không phù hợp') }, ['reason'])
         })
     },
+    '/api/v1/comments/reports': {
+        get: op('Community', 'Danh sách báo cáo bình luận (Quản trị dòng họ)', {
+            description: 'Quản trị dòng họ xem báo cáo của bình luận thuộc dòng họ mình. '
+                + '`status`: PENDING (mặc định nếu bỏ trống thì trả tất cả) | RESOLVED | REJECTED. '
+                + 'Mỗi bản ghi kèm `comment_content`, `comment_author_id`, `post_id`, `family_id`.',
+            params: [q('family_id', 'Bắt buộc', true), q('status', 'PENDING, RESOLVED, REJECTED'), ...paging],
+            errors: ['400', '403']
+        })
+    },
+    '/api/v1/comments/reports/{id}': {
+        patch: op('Community', 'Xử lý báo cáo bình luận (Quản trị dòng họ)', {
+            description: 'Duyệt (`RESOLVED`) hoặc từ chối (`REJECTED`) một báo cáo đang PENDING. '
+                + '`note` tùy chọn, tối đa 1000 ký tự. Chỉ xử lý được báo cáo của dòng họ mình.',
+            ok: '200',
+            params: [idParam],
+            errors: ['400', '403', '404', '409'],
+            body: body({ status: str('RESOLVED'), note: str('Đã kiểm tra, bình luận không vi phạm') }, ['status'])
+        })
+    },
     '/api/v1/reactions': {
         get: op('Community', 'Danh sách cảm xúc', { params: [q('post_id', 'Bắt buộc', true)], errors: ['400', '403'] }),
         post: op('Community', 'Thả cảm xúc (đã có thì đổi loại, trả 200)', { ok: '201', errors: ['400', '403', '404'], body: body({ post_id: str('1'), reaction_type: str('LIKE') }, ['post_id']) })
@@ -273,7 +292,7 @@ const paths = {
     '/api/v1/audit-logs': {
         get: op('Report', 'Nhật ký hệ thống (Quản trị hệ thống)', {
             errors: ['401', '403'],
-            params: [q('user_id', ''), q('action', 'CREATE, UPDATE, DELETE, REPORT, LOGIN, LOGIN_FAILED, ROLE_CHANGE, VERIFY'), q('entity_type', ''), q('entity_id', ''), q('from', ''), q('to', ''), sort('created_at')]
+            params: [q('user_id', ''), q('action', 'CREATE, UPDATE, DELETE, REPORT, RESOLVE, LOGIN, LOGIN_FAILED, ROLE_CHANGE, VERIFY'), q('entity_type', 'USER, FAMILY, BRANCH, MEMBER, RELATIONSHIP, MARRIAGE, POST, COMMENT, COMMENT_REPORT, REACTION, EVENT, RSVP, HERITAGE'), q('entity_id', ''), q('from', ''), q('to', ''), sort('created_at')]
         })
     }
 };
