@@ -1,4 +1,5 @@
-// Controller: báo cáo tổng hợp của một dòng họ 
+// Controller: báo cáo tổng hợp + endpoint batch/ETL nền.
+// NiFi/worker gọi endpoint internal; 
 import { ApiResponse } from '../../../../shared/src/ApiResponse.js';
 import { AppError } from '../../../../shared/src/AppError.js';
 import { getUserContext } from '../../../../shared/src/userContext.js';
@@ -37,11 +38,12 @@ export const ReportController = {
     if (!familyId) throw AppError.validation({ family_id: 'required' });
 
     const [stats, upcoming] = await Promise.all([
-      StatsAggregator.stats({ familyId, user: { ...req.user, role: 'FAMILY_ADMIN' } }), // không đưa số tài khoản toàn hệ thống vào báo cáo dòng họ
+      StatsAggregator.stats({ familyId, user: { ...req.user, role: 'FAMILY_ADMIN' } }),
       ServiceClients.upcomingEvents(familyId, 10, req.user).then((v) => ({ ok: true, v }), () => ({ ok: false })),
     ]);
     const unavailable = [...stats.unavailable_services];
     if (!upcoming.ok) unavailable.push('event');
+
     ApiResponse.ok(res, {
       family_id: familyId,
       generated_at: stats.generated_at,
@@ -71,6 +73,7 @@ export const ReportController = {
       message: 'Export job queued. Background ETL/worker (NiFi) will process it.',
     });
   },
+
   async getExportJob(req, res) {
     const user = requireFamilyAdmin(req);
     req.user = user;
@@ -78,11 +81,16 @@ export const ReportController = {
     const job = await ReportBatchService.getExportJob({ jobId: req.params.id, familyId });
     ApiResponse.ok(res, normalizeJob(job));
   },
+
   async listExportJobs(req, res) {
     const user = requireFamilyAdmin(req);
     req.user = user;
     const familyId = await resolveFamily(req);
-    const jobs = await ReportBatchService.listExportJobs({ familyId, limit: req.query.limit, offset: req.query.offset });
+    const jobs = await ReportBatchService.listExportJobs({
+      familyId,
+      limit: req.query.limit,
+      offset: req.query.offset,
+    });
     ApiResponse.ok(res, jobs.map(normalizeJob));
   },
 
@@ -97,6 +105,7 @@ export const ReportController = {
       source: snapshot.source,
     });
   },
+
   async generateSnapshot(req, res) {
     const user = { id: req.get('X-User-Id') || '0', role: req.get('X-User-Role') || 'SYSTEM_ADMIN' };
     const snapshot = await ReportBatchService.generateAndSaveSnapshot({
@@ -113,15 +122,24 @@ export const ReportController = {
       source: snapshot.source,
     });
   },
+
   async latestSnapshot(req, res) {
-    const snapshot = await ReportBatchService.getLatestSnapshot({ familyId: req.query.family_id, snapshotType: req.query.snapshot_type });
+    const snapshot = await ReportBatchService.getLatestSnapshot({
+      familyId: req.query.family_id,
+      snapshotType: req.query.snapshot_type,
+    });
     if (!snapshot) throw AppError.notFound('Report snapshot not found');
-    ApiResponse.ok(res, { ...snapshot, family_id: snapshot.family_id == null ? null : String(snapshot.family_id) });
+    ApiResponse.ok(res, {
+      ...snapshot,
+      family_id: snapshot.family_id == null ? null : String(snapshot.family_id),
+    });
   },
+
   async listPendingExportJobs(req, res) {
     const jobs = await ReportBatchService.listPendingExportJobs({ limit: req.query.limit });
     ApiResponse.ok(res, jobs.map(normalizeJob));
   },
+
   async runExportJob(req, res) {
     const user = { id: req.get('X-User-Id') || '0', role: req.get('X-User-Role') || 'SYSTEM_ADMIN' };
     const job = await ReportBatchService.runExportJob(req.params.id, user);
