@@ -39,6 +39,11 @@
       </table>
     </div>
   </section>
+<section class="card" id="branch-review-card" hidden>
+    <div class="page-head"><h2>Yêu cầu tham gia nhánh gia phả</h2><button class="btn secondary small" id="review-refresh" type="button">Làm mới</button></div>
+    <p id="review-notice" class="page-message" role="status" aria-live="polite"></p>
+    <div class="table-wrap"><table><thead><tr><th>Người gửi</th><th>Nhánh</th><th>Thông tin xác minh</th><th>Thao tác</th></tr></thead><tbody id="review-body"></tbody></table></div>
+  </section>
 </main>
 </div>
 <dialog id="family-create-dialog" class="editor-dialog">
@@ -70,6 +75,18 @@
     </div>
   </form>
 </dialog>
+<dialog id="review-dialog" class="editor-dialog">
+  <form id="review-form">
+    <h2>Xét duyệt yêu cầu tham gia</h2><p id="review-applicant"></p>
+    <p id="review-error" class="page-message" role="alert"></p>
+    <div class="form-grid">
+      <div><label for="review-member">Hồ sơ gia phả khi chấp thuận</label><select id="review-member"></select></div>
+      <div><label for="review-note">Ghi chú (bắt buộc khi từ chối)</label><textarea id="review-note" maxlength="2000" rows="3"></textarea></div>
+    </div>
+    <div class="row"><button type="button" class="btn" id="review-approve">Chấp thuận</button><button type="button" class="btn danger" id="review-reject">Từ chối</button><button type="button" class="btn secondary" id="review-close">Đóng</button></div>
+  </form>
+</dialog>
+<script type="module" src="src/controllers/AdminBranchRequestController.js"></script>
 <script type="module" src="src/components/Layout.js"></script>
 <script type="module" src="src/controllers/FamilyManagementController.js"></script>
 </body>

@@ -35,6 +35,14 @@ export class StorageHelper {
     StorageHelper.#write(AppConfig.STORAGE_USER_KEY, JSON.stringify(user ?? null), remember);
   }
 
+  static replaceSession({ token, user }) {
+    const oldToken = StorageHelper.getToken();
+    if (!oldToken) return;
+    let remember = false;
+    try { remember = !globalThis.sessionStorage?.getItem(AppConfig.STORAGE_TOKEN_KEY) && !!globalThis.localStorage?.getItem(AppConfig.STORAGE_TOKEN_KEY); } catch { /* default session */ }
+    StorageHelper.setSession({ token, user }, remember);
+  }
+
   static getToken() {
     return StorageHelper.#read(AppConfig.STORAGE_TOKEN_KEY);
   }

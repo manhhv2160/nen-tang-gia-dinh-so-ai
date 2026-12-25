@@ -45,9 +45,23 @@
     </div>
   </form>
 </section>
+<section class="card" id="branch-join-card" hidden>
+  <h2>Tham gia nhánh gia phả (tùy chọn)</h2>
+  <p>Chọn dòng họ và nhánh của bạn, gửi yêu cầu để quản trị gia đình xác minh. Bạn vẫn có thể sử dụng hồ sơ cá nhân bình thường.</p>
+  <p id="join-notice" class="page-message" role="status" aria-live="polite"></p>
+  <form id="join-form" class="form-grid">
+    <div><label for="join-family">Dòng họ</label><select id="join-family" required disabled></select></div>
+    <div><label for="join-branch">Nhánh gia phả</label><select id="join-branch" required disabled></select></div>
+    <div><label for="join-note">Thông tin xác minh (không bắt buộc)</label><textarea id="join-note" rows="3" maxlength="2000" placeholder="Ví dụ: tên người thân, đời thứ mấy..."></textarea></div>
+    <div><button class="btn" type="submit" id="join-submit" disabled>Gửi yêu cầu duyệt</button></div>
+  </form>
+  <div class="page-head"><h3>Yêu cầu của tôi</h3><button class="btn secondary small" type="button" id="join-refresh">Làm mới</button></div>
+  <div class="table-wrap"><table><thead><tr><th>Dòng họ / Nhánh</th><th>Trạng thái</th><th>Ghi chú xét duyệt</th></tr></thead><tbody id="join-history"></tbody></table></div>
+</section>
 </main>
 </div>
 <script type="module" src="src/components/Layout.js"></script>
 <script type="module" src="src/controllers/ProfileController.js"></script>
+<script type="module" src="src/controllers/ProfileBranchRequestController.js"></script>
 </body>
 </html>

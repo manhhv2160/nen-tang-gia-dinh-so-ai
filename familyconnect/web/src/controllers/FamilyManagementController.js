@@ -85,6 +85,7 @@ export class FamilyManagementController {
       field.disabled = !family;
     });
     $('branches-body').replaceChildren();
+    document.dispatchEvent(new CustomEvent('family-selection-changed', { detail: this.familyId }));
   }
 
   async #loadBranches() {

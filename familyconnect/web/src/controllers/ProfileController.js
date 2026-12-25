@@ -12,6 +12,11 @@ function showNotice(msg, isError = false) {
   notice.classList.toggle('error', isError);
 }
 
+document.addEventListener('session-role-changed', () => {
+  const role = StorageHelper.getRole();
+  document.getElementById('p-role').value = Labels.Roles[role] || role || '';
+});
+
 async function initProfile() {
   const stored = StorageHelper.getUser();
   if (!stored || !stored.user_id) {
@@ -43,9 +48,9 @@ async function initProfile() {
         current_password: current_password || undefined,
         new_password: new_password || undefined
       });
-      StorageHelper.setSession({
+      StorageHelper.replaceSession({
         token: StorageHelper.getToken(),
-        user: { ...stored, full_name: updated.full_name }
+        user: { ...StorageHelper.getUser(), full_name: updated.full_name }
       });
       document.getElementById('p-cur-pass').value = '';
       document.getElementById('p-new-pass').value = '';

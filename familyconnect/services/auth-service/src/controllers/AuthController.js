@@ -44,6 +44,32 @@ const authController = {
     }
   },
 
+  refreshSession: async (req, res) => {
+    const secret = process.env.JWT_SECRET || 'my_secret_key';
+    let payload;
+    try {
+      const header = req.headers.authorization || '';
+      if (!header.startsWith('Bearer ')) throw new Error('Missing token');
+      payload = jwt.verify(header.slice(7), secret, { algorithms: ['HS256'] });
+      if (!/^[1-9]\d*$/.test(String(payload.sub)) || !Number.isInteger(payload.exp)) throw new Error('Invalid session');
+    } catch {
+      return res.status(401).json({ success: false, status_code: 401, message: 'Token không hợp lệ hoặc đã hết hạn', data: null });
+    }
+    try {
+      const user = await User.findById(payload.sub);
+      if (!user || payload.exp <= Math.floor(Date.now() / 1000)) {
+        return res.status(401).json({ success: false, status_code: 401, message: 'Phiên đăng nhập không còn hợp lệ', data: null });
+      }
+      // Keep the original expiry. Do not accept user ID or role from the request body.
+      const token = jwt.sign({ sub: String(user.user_id), email: user.email, role: user.role, exp: payload.exp }, secret, { algorithm: 'HS256' });
+      res.set('Cache-Control', 'no-store');
+      return res.json({ success: true, status_code: 200, message: 'OK', data: { user, token } });
+    } catch (error) {
+      console.error('[refresh-session]', error);
+      return res.status(500).json({ success: false, status_code: 500, message: 'Không thể đồng bộ phiên đăng nhập', data: null });
+    }
+  },
+
   me: async (req, res) => {
     try {
       const header = req.headers.authorization || '';
