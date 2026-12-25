@@ -106,6 +106,15 @@ class User {
         return rows[0];
     }
 
+    // Atomic promotion: never overwrite a concurrently assigned admin role.
+    static async promoteToFamilyMember(userId) {
+        const { rows } = await pool.query(`UPDATE users
+            SET role = 'FAMILY_MEMBER', updated_at = CURRENT_TIMESTAMP
+            WHERE user_id = $1 AND role = 'GUEST'
+            RETURNING user_id, email, full_name, role, created_at, updated_at`, [userId]);
+        return rows[0] || await this.findById(userId);
+    }
+
     static async verify(userId, newRole) {
         return await this.updateRole(userId, newRole);
     }

@@ -17,6 +17,27 @@ export class AuthService extends ApiClient {
     );
   }
 
+  // Share the in-flight refresh between Layout and Profile on the same page.
+  static refreshPromise = null;
+
+  refreshRole() {
+    if (AuthService.refreshPromise) return AuthService.refreshPromise;
+    const oldToken = StorageHelper.getToken();
+    if (!oldToken || this.useMocks) return Promise.resolve(false);
+    AuthService.refreshPromise = (async () => {
+      const current = await this.me();
+      if (StorageHelper.getToken() !== oldToken) return false;
+      if (current.role === StorageHelper.getTokenPayload()?.role && current.role === StorageHelper.getRole()) return false;
+      const data = await this.post('/auth/refresh-session', {});
+      if (StorageHelper.getToken() !== oldToken) return false;
+      if (!data?.token || !data.user || String(data.user.user_id) !== String(current.user_id)) throw new Error('Phiên đăng nhập không hợp lệ');
+      StorageHelper.replaceSession(data);
+      globalThis.document?.dispatchEvent(new Event('session-role-changed'));
+      return true;
+    })().finally(() => { AuthService.refreshPromise = null; });
+    return AuthService.refreshPromise;
+  }
+
   me() {
     return this.get('/auth/me');
   }

@@ -56,12 +56,7 @@ const InternalController = {
             });
         }
 
-        const user = await User.findById(userId);
-        if (!user) return notFound(res);
-
-        const updatedUser = user.role === 'GUEST'
-            ? await User.updateRole(userId, 'FAMILY_MEMBER')
-            : user;
+        const updatedUser = await User.promoteToFamilyMember(userId);
         if (!updatedUser) return notFound(res);
 
         return res.status(200).json({

@@ -6,6 +6,7 @@ import { registerHealthRoute } from '../../../shared/src/healthRoute.js';
 import registerMetricsRoute from '../../../shared/src/metricsRoute.cjs';
 import { cacheMiddleware } from './cache/redisCache.js';
 import { conflict, notFound } from './utils/errors.js';
+import branchRequestRoutes from './routes/branchRequest.routes.js';
 import branchRoutes from './routes/branch.routes.js';
 import familyRoutes from './routes/family.routes.js';
 import internalRoutes from './routes/internal.routes.js';
@@ -20,6 +21,8 @@ registerMetricsRoute(app, 'genealogy-service');
 app.use(express.json({ limit: '1mb' }));
 app.use(userContext);
 registerHealthRoute(app, 'genealogy-service');
+// Request status and catalog must always reflect current database state.
+app.use('/api/branch-requests', branchRequestRoutes);
 app.use(cacheMiddleware);
 app.use('/api/families', familyRoutes);
 app.use('/api/branches', branchRoutes);

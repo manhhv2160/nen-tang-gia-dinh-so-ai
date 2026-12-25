@@ -75,3 +75,9 @@ export function createCacheMiddleware(client, ttlSeconds = CACHE_TTL_SECONDS) {
 }
 
 export const cacheMiddleware = createCacheMiddleware(redisClient);
+
+export async function invalidateCache() {
+    if (!redisClient.isReady) return;
+    try { await redisClient.incr(CACHE_VERSION_KEY); }
+    catch (error) { logCacheError('invalidation', error); }
+}
